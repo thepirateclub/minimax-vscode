@@ -17,6 +17,15 @@ import { updateSetting, pickFiles, postSettings, saveSettings, storeApiKey, clea
 import { undoLastChange } from './commands';
 import { savePastedImage } from './pasteImage';
 
+// The panel calls this for every message of the reader. A rejected request
+// is logged: an unhandled rejection would leave the chat busy with no trace
+// of the reason.
+export function handlePanelMessage(host: MiniMaxController, message: WebToExt): void {
+  void handleWebviewMessage(host, message).catch((error: unknown) => {
+    host.logger.error('the message of the panel failed', error);
+  });
+}
+
 export async function handleWebviewMessage(host: MiniMaxController, message: WebToExt): Promise<void> {
   if (
     message.type === 'request_extras' ||
@@ -82,7 +91,17 @@ export async function handleWebviewMessage(host: MiniMaxController, message: Web
   }
   if (message.type === 'stop') {
     const runtime = host.activeSession();
+    if (runtime?.busy) {
+      // The turn may still be getting ready: the flag stops it before its
+      // first request. The queue stays on hold until the reader asks for
+      // it, the same as after a stopped turn of the queue.
+      runtime.stopRequested = true;
+      runtime.queuePaused = true;
+    }
     runtime?.agent?.stop();
+    // The check of the project runs after the turn: its command stops too,
+    // and no round of fixes follows a stopped turn.
+    runtime?.verifyAbort?.abort();
     // The stop rejects every approval that waits, the cards of them leave
     // the chat with the answer.
     if (runtime) {

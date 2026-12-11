@@ -186,6 +186,32 @@
   gap: 8px;
 }
 
+/* The discount of the plan. While it works the block of the limits gets a
+   green frame and the mark of the discount turns green, while it waits the
+   mark stays quiet. The frame is an outline: it takes no room in the row
+   and the height of the header stays the same. */
+.quota-limits {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.quota-discounted {
+  outline: 1px solid var(--ok);
+  outline-offset: 3px;
+  border-radius: var(--radius-sm);
+}
+
+.quota-discount {
+  font-size: var(--fs-xs);
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.quota-discount-active {
+  color: var(--ok);
+}
+
 .quota-meter {
   display: inline-flex;
   align-items: center;

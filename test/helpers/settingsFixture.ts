@@ -14,6 +14,7 @@ export const SETTINGS: UiSettings = {
   maxRetries: 5,
   fontSize: 13,
   showToolSteps: true,
+  statusBarLimits: 'fiveHour',
   historyMaxMessages: 200,
   contextThreshold: 50,
   semanticSearch: false,

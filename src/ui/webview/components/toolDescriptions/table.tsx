@@ -3,6 +3,7 @@ import type { UiToolCall } from '../../../protocol';
 import { STRINGS } from '../../strings';
 import { todoItems } from '../../todoItems';
 import { countLines, firstLine, readRange, text } from '../toolCardHelpers';
+import { BACKGROUND_DESCRIBERS } from './background';
 import { INSPECT_DESCRIBERS } from './inspect';
 import {
   IconCheck,
@@ -136,6 +137,7 @@ export const DESCRIBERS: Record<string, Describer> = {
       summary: failed ? STRINGS.toolExitCode + ' ' + failed[1] : ''
     };
   },
+  ...BACKGROUND_DESCRIBERS,
   git_status: ({ content }) => {
     return {
       icon: <IconGit />,

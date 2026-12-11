@@ -17,6 +17,8 @@ export const state = {
   documents: [] as Array<{ uri: { fsPath: string } }>,
   files: [] as string[],
   failState: false,
+  // The storage of the secrets is locked: reading the key of the API fails.
+  failSecrets: false,
   statusBar: undefined as undefined | { text: string; tooltip: string },
   theme: 2,
   themeListener: undefined as undefined | (() => void),
@@ -50,6 +52,10 @@ export function vscodeMock(): Record<string, unknown> {
     }
   };
   return {
+    // The badge of the status bar turns green while a discount works.
+    ThemeColor: class {
+      constructor(public id: string) {}
+    },
     QuickPickItemKind: {
       Separator: -1,
       Default: 0

@@ -1,6 +1,6 @@
 import { DEFAULT_DENY_PATHS } from '../denyPaths';
 import * as vscode from 'vscode';
-import type { AgentMode, BaseUrlPreset, EffortLevel } from './models';
+import { isStatusBarLimits, type AgentMode, type BaseUrlPreset, type EffortLevel, type StatusBarLimits } from './models';
 
 export interface MiniMaxSettings {
   baseUrl: BaseUrlPreset;
@@ -33,6 +33,8 @@ export interface MiniMaxSettings {
   collapseCode: boolean;
   // The steps of the tools are shown in the feed.
   showToolSteps: boolean;
+  // Which limit the badge of the status bar shows.
+  statusBarLimits: StatusBarLimits;
   autoApprove: string[];
   denyPaths: string[];
   // The MCP servers of the user, the form of `mcpServers` of Claude and Cursor.
@@ -73,6 +75,13 @@ function userValue<T>(
   return fallback;
 }
 
+// A value the manifest does not know would leave the badge without a
+// number: the 5-hour limit stands in for it.
+function statusBarLimitsOf(cfg: vscode.WorkspaceConfiguration): StatusBarLimits {
+  const raw = cfg.get<unknown>('statusBarLimits', 'fiveHour');
+  return isStatusBarLimits(raw) ? raw : 'fiveHour';
+}
+
 export function getSettings(): MiniMaxSettings {
   const cfg = vscode.workspace.getConfiguration('minimax');
   return {
@@ -97,6 +106,7 @@ export function getSettings(): MiniMaxSettings {
     collapseTools: cfg.get<boolean>('collapseTools', false),
     collapseCode: cfg.get<boolean>('collapseCode', false),
     showToolSteps: cfg.get<boolean>('showToolSteps', true),
+    statusBarLimits: statusBarLimitsOf(cfg),
     autoApprove: userValue<string[]>(cfg, 'autoApprove', []),
     // A repository must not open its own secrets to the agent.
     denyPaths: userValue<string[]>(cfg, 'denyPaths', DEFAULT_DENY_PATHS),

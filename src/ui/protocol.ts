@@ -1,7 +1,7 @@
 import type { ExtrasToExt, ExtrasToWeb } from './extrasProtocol';
 import type { GoalState, TodoItem } from '../agent/state';
 import type { EffortLevel } from '../api/types';
-import type { AgentMode, BaseUrlPreset, ModelInfo } from '../config/models';
+import type { AgentMode, BaseUrlPreset, ModelInfo, StatusBarLimits } from '../config/models';
 
 export type AgentState = 'idle' | 'thinking' | 'streaming' | 'tool' | 'error';
 
@@ -164,6 +164,8 @@ export interface UiSettingsValues {
   collapseCode: boolean;
   // The steps of the tools are shown in the feed.
   showToolSteps: boolean;
+  // Which limit the badge of the status bar shows.
+  statusBarLimits: StatusBarLimits;
   speechLanguage: string;
   microphone: string;
 }

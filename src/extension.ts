@@ -18,6 +18,7 @@ import { editorDiagnostics } from './host/diagnostics';
 import { createAllTools } from './tools/all';
 import { ToolRegistry } from './tools/registry';
 import { resetReplProcesses } from './tools/repl';
+import { resetBackgroundProcesses } from './tools/background';
 import type { ApprovalDecision } from './ui/approvals';
 import { AgentPanelProvider } from './ui/panel';
 import { themeKind } from './ui/theme';
@@ -28,7 +29,7 @@ import type { RuntimeSession } from './host/runtime';
 import { usageTotal } from './host/channel';
 import { persist, startNewSession, restoreSession, panelHistory } from './host/sessions';
 import { spawnTask } from './host/child';
-import { handleWebviewMessage } from './host/messages';
+import { handlePanelMessage } from './host/messages';
 import type { Logger } from './logger';
 import type { QuotaSnapshot } from './api/quota';
 import { applySettings, addApiKey, clearApiKey, setEndpoint, warnAboutTheBaseUrl, selectModel, selectMode, selectEffort } from './host/settings';
@@ -94,9 +95,7 @@ export class MiniMaxController {
     this.backups = createBackupStore(context.globalStorageUri?.fsPath);
     this.panel = new AgentPanelProvider({
       extensionUri: context.extensionUri,
-      onMessage: (message) => {
-        void handleWebviewMessage(this, message);
-      }
+      onMessage: (message) => handlePanelMessage(this, message)
     });
 
     this.voice = new VoiceController({
@@ -158,6 +157,7 @@ export class MiniMaxController {
       dispose: () => {
         this.voice.cancel();
         resetReplProcesses();
+        resetBackgroundProcesses();
       }
     });
     context.subscriptions.push(

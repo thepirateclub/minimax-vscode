@@ -1,6 +1,7 @@
 import { forgetStamps } from '../tools/fileStamps';
 import { getSettings } from '../config/settings';
 import { stopReplSession } from '../tools/repl';
+import { stopBackgroundSession } from '../tools/background';
 import { historyPage, historyTail } from '../ui/historyPage';
 import type { UiMessage } from '../ui/protocol';
 import type { MiniMaxController } from '../extension';
@@ -242,8 +243,10 @@ export function deleteSession(host: MiniMaxController, id: string): void {
       }
     }
   }
-  // The processes of the REPL of the chat go with it.
+  // The processes of the REPL and the background processes of the chat go
+  // with it.
   stopReplSession(id);
+  stopBackgroundSession(id);
   forgetStamps(id);
   host.store.remove(id);
   // The removed chat is not the open one of any project.

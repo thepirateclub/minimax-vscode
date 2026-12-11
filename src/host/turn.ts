@@ -4,7 +4,7 @@ import type { MiniMaxController } from '../extension';
 import type { RuntimeSession } from './runtime';
 import type { UiSelection, QueuedMessage } from '../ui/protocol';
 import type { TurnAnchor } from '../agent/turns';
-import { enqueue, moveQueued, postQueue, pumpQueue } from './queue';
+import { afterTurn, enqueue, moveQueued, postQueue } from './queue';
 import { postFor, setState } from './channel';
 import { persist, startNewSession, postHistory } from './sessions';
 import { stopNotice } from '../agent/stopReason';
@@ -15,30 +15,12 @@ import { formatWorkspaceProblems, mentionsProblems } from '../agent/problems';
 import { goalBudgetOk, ensureAgent, planRequest } from './setup';
 import { refreshQuota } from './commands';
 import * as vscode from 'vscode';
-import { verifyTurn } from './verify';
 import { isAbsolute, relative } from 'node:path';
 import { planRestore, restoreFiles } from '../storage/backups';
 import { forgetChangedFiles } from './changedFiles';
 
 // The limit of the title of a chat.
 const TITLE_LIMIT = 60;
-
-// After the turn: the check of the project, then the queue. The chat stays
-// busy while the check runs, a request of the reader waits in the queue.
-async function afterTurn(host: MiniMaxController, runtime: RuntimeSession, startedAt: number): Promise<void> {
-  runtime.busy = true;
-  const fix = await verifyTurn(host, runtime, startedAt).catch((error: unknown) => {
-    host.logger.error('the project check failed to run', error);
-    return undefined;
-  });
-  runtime.busy = false;
-  if (fix !== undefined && !runtime.deleted) {
-    runtime.fixing = true;
-    await runTurn(host, runtime, fix, [], []);
-    return;
-  }
-  void pumpQueue(host, runtime);
-}
 
 export async function handleSend(host: MiniMaxController, text: string,
   mentions: string[],
@@ -77,6 +59,9 @@ export async function runTurn(host: MiniMaxController, runtime: RuntimeSession,
   // and a second send in that window would start two turns on one
   // history. The queue of the reader waits behind this flag.
   runtime.busy = true;
+  // The request to stop belonged to the turn before this one: that turn is
+  // over, the flag must not stop the turn that starts now.
+  runtime.stopRequested = false;
   // A request of the reader starts the count of the automatic fixes anew.
   if (!runtime.fixing) {
     runtime.verifyRound = 0;
@@ -107,11 +92,26 @@ export async function runTurn(host: MiniMaxController, runtime: RuntimeSession,
     }
     return;
   }
-  const agent = await ensureAgent(host, runtime);
+  // The agent is built from the settings, the key and the snapshot of the
+  // project. A failure of that build must not leave the chat busy for ever:
+  // every later request would wait in a queue that never moves.
+  let buildError: string | undefined;
+  const agent = await ensureAgent(host, runtime).catch((error: unknown) => {
+    host.logger.error('the agent could not be built', error);
+    buildError = error instanceof Error ? error.message : String(error);
+    return undefined;
+  });
   if (!agent) {
     runtime.busy = false;
+    if (buildError) {
+      postFor(host, runtime, { type: 'error', message: buildError });
+      setState(host, 'error', runtime);
+      // The request did not reach the chat, it comes back to the input
+      // field, the user does not lose it.
+      postFor(host, runtime, { type: 'restore_input', text, mentions, selections });
+    }
     if (queued) {
-      moveQueued(queued, 'fail', 'No API key, the request did not go out.');
+      moveQueued(queued, 'fail', buildError ?? 'No API key, the request did not go out.');
       postQueue(host, runtime);
     }
     return;
@@ -119,6 +119,11 @@ export async function runTurn(host: MiniMaxController, runtime: RuntimeSession,
 
   // The stop of the panel reaches the plan and the build of the prompt too.
   const turnSignal = agent.beginTurn();
+  // The stop came while the agent was being built: it reached the turn
+  // before this one, so this turn must not go out at all.
+  if (runtime.stopRequested) {
+    agent.stop();
+  }
   runtime.errorReported = false;
   runtime.turnStopped = false;
   runtime.lastError = undefined;
@@ -183,9 +188,9 @@ export async function runTurn(host: MiniMaxController, runtime: RuntimeSession,
     }
     persist(host, runtime);
     void refreshQuota(host);
-    runtime.sendNow = false;
     // The check of the project goes before the queue: a failure is the
     // next request of the chat, the turn of the fix pumps the queue itself.
+    // Send now skips both, the flag of it is cleared there.
     void afterTurn(host, runtime, startedAt);
   }
 }

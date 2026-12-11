@@ -17,7 +17,7 @@ const MAX_OUTPUT_CHARS = 30_000;
 // (5.1) ships with every Windows. The answer is probed once and kept.
 let windowsShellProbe: Promise<string> | undefined;
 
-function windowsShell(): Promise<string> {
+export function windowsShell(): Promise<string> {
   if (!windowsShellProbe) {
     windowsShellProbe = new Promise((resolve) => {
       execFile(
@@ -33,7 +33,7 @@ function windowsShell(): Promise<string> {
   return windowsShellProbe;
 }
 
-function resolveCwd(root: string, candidate: string | undefined): string {
+export function resolveCwd(root: string, candidate: string | undefined): string {
   if (!candidate) {
     return root;
   }

@@ -4,7 +4,7 @@
 import type { QuotaSnapshot } from '../api/quota';
 import type { UsageSummary } from '../storage/usage';
 import { formatCount, formatCountdown, formatStamp } from './format';
-import { offPeakState } from './offPeak';
+import { discounts } from './discounts';
 
 export interface UsageRow {
   label: string;
@@ -26,7 +26,8 @@ export function emptyUsageSummary(): UsageSummary {
 // The badge shows the rest of the plan, a click opens these numbers.
 export function buildUsageRows(
   summary: UsageSummary | undefined,
-  quota: QuotaSnapshot | undefined
+  quota: QuotaSnapshot | undefined,
+  now: number = Date.now()
 ): UsageRow[] {
   const spend = summary ?? emptyUsageSummary();
   const percent = (value: number | undefined): string =>
@@ -39,7 +40,7 @@ export function buildUsageRows(
     { label: 'Left this week', value: percent(quota?.weeklyRemainingPercent) },
     {
       label: 'The weekly limit resets',
-      value: quota?.weeklyResetsAt !== undefined ? weeklyResetText(quota.weeklyResetsAt) : 'unknown'
+      value: quota?.weeklyResetsAt !== undefined ? weeklyResetText(quota.weeklyResetsAt, now) : 'unknown'
     },
     {
       label: 'Left in the 5-hour window',
@@ -47,12 +48,12 @@ export function buildUsageRows(
     },
     {
       label: 'The 5-hour window resets',
-      value: quota?.resetsAt !== undefined ? weeklyResetText(quota.resetsAt) : 'unknown'
+      value: quota?.resetsAt !== undefined ? weeklyResetText(quota.resetsAt, now) : 'unknown'
     },
-    {
-      label: 'Off-peak discount for text models',
-      value: offPeakState()
-    },
+    ...discounts(now).map((offer) => ({
+      label: offer.title + ' (' + offer.label + ')',
+      value: offer.note
+    })),
     {
       label: 'Cache hit in the last 24 hours',
       value: spend.cacheHitPercent + '%'

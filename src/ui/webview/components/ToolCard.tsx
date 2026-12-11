@@ -109,7 +109,7 @@ export function ToolCard({
             <DiffView path={changes.path} lines={changes.lines} showPath={false} />
           ) : tool.name === 'read_file' && tool.content ? (
             <FileReadView content={tool.content} path={filePaths(tool.input)[0] ?? ''} />
-          ) : tool.name === 'run_terminal' || tool.name === 'run_cmd' ? (
+          ) : tool.name === 'run_terminal' || tool.name === 'run_cmd' || tool.name === 'run_background' ? (
             <TerminalView
               command={String(tool.input['command'] ?? '')}
               content={tool.content ?? (tool.running ? (tool.progress ?? []).join('\n') : '')}

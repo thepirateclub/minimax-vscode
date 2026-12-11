@@ -147,6 +147,7 @@ describe('extension activation', () => {
         collapseTools: false,
         collapseCode: false,
         showToolSteps: true,
+        statusBarLimits: 'fiveHour',
         speechLanguage: '',
         microphone: ''
       }
@@ -190,6 +191,7 @@ describe('extension activation', () => {
         collapseTools: false,
         collapseCode: false,
         showToolSteps: true,
+        statusBarLimits: 'weekly',
         speechLanguage: '',
         microphone: ''
       }

@@ -36,4 +36,18 @@ describe('the timeout of run_terminal', () => {
     }
     expect(alive(pid)).toBe(false);
   }, 20000);
+
+  it('stops a command that starts after the stop of the turn', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'mm-tree-'));
+    const tool = createTerminalTools().find((entry) => entry.name === 'run_terminal')!;
+    // The stop came while the shell was still being chosen: a listener on a
+    // signal that is already aborted never fires, and the command ran on.
+    const controller = new AbortController();
+    controller.abort();
+    const ctx = { workspaceRoot: root, signal: controller.signal } as unknown as ToolContext;
+    const started = Date.now();
+    const result = await tool.execute({ command: 'node -e "setTimeout(() => {}, 20000)"', timeout_ms: 30000 }, ctx);
+    expect(Date.now() - started).toBeLessThan(15000);
+    expect(result.content).not.toContain('[exit code 0]');
+  }, 30000);
 });

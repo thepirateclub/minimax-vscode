@@ -151,7 +151,12 @@ export function makeContext(): ExtensionContext {
     extensionUri: { fsPath: 'C:/extension' },
     extension: { packageJSON: { version: '0.1.0' } },
     secrets: {
-      get: async (key: string) => state.secrets.get(key),
+      get: async (key: string) => {
+        if (state.failSecrets) {
+          throw new Error('the storage of the secrets is locked');
+        }
+        return state.secrets.get(key);
+      },
       store: async (key: string, value: string) => {
         state.secrets.set(key, value);
       },

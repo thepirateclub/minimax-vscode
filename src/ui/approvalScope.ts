@@ -5,7 +5,7 @@
 // `run_terminal(npm test)`, `write_file(src/ui/)`, or a bare name of a tool
 // for the whole tool, the form of the older settings.
 
-const COMMAND_TOOLS = ['run_terminal', 'run_cmd'];
+const COMMAND_TOOLS = ['run_terminal', 'run_cmd', 'run_background'];
 const WRITE_TOOLS = ['write_file', 'edit_file'];
 // A runner takes its subcommand with it: `npm test` and `npm install` are
 // two different grants.

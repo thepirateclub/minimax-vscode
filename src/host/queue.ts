@@ -5,9 +5,10 @@ import { moveQueued } from './queueMachine';
 export { moveQueued, queueMachine } from './queueMachine';
 export type { QueueEvent } from './queueMachine';
 import { persist } from './sessions';
-import { postFor } from './channel';
+import { postFor, setState } from './channel';
 import { runTurn } from './turn';
 import { dropApprovalCards } from './approvals';
+import { verifyTurn } from './verify';
 
 // How many messages wait in the queue of a chat.
 const MAX_QUEUE_ITEMS = 30;
@@ -31,9 +32,14 @@ export function sendQueued(host: MiniMaxController, id: string): void {
   postQueue(host, runtime);
   if (runtime.busy) {
     // Send now does not wait for the turn: the turn stops, and its end
-    // sends the message, which stands first in the queue.
+    // sends the message, which stands first in the queue. The turn may
+    // still be getting ready, the flag stops it before its first request.
     runtime.sendNow = true;
+    runtime.stopRequested = true;
     runtime.agent?.stop();
+    // The turn may be over and the check of the project may be running:
+    // the message of the queue does not wait for it.
+    runtime.verifyAbort?.abort();
     dropApprovalCards(host, runtime, false);
     return;
   }
@@ -51,6 +57,43 @@ export function sendAllQueued(host: MiniMaxController): void {
     moveQueued(item, 'retry');
   }
   postQueue(host, runtime);
+  void pumpQueue(host, runtime);
+}
+
+
+// After the turn: the check of the project, then the queue. The chat stays
+// busy while the check runs, a request of the reader waits in the queue.
+export async function afterTurn(host: MiniMaxController, runtime: RuntimeSession,
+  startedAt: number): Promise<void> {
+  // The reader asked for a message of the queue now or stopped the turn:
+  // the check of the project and the turn of the fix would hold the
+  // message back.
+  if (runtime.sendNow || runtime.stopRequested) {
+    runtime.sendNow = false;
+    await pumpQueue(host, runtime);
+    return;
+  }
+  runtime.busy = true;
+  const fix = await verifyTurn(host, runtime, startedAt).catch((error: unknown) => {
+    host.logger.error('the project check failed to run', error);
+    return undefined;
+  });
+  runtime.busy = false;
+  // Send now could come while the check ran: the fix would go first.
+  const urgent = runtime.sendNow;
+  runtime.sendNow = false;
+  // Stop came while the check ran: a round of fixes after it would go on
+  // with the work the reader stopped.
+  if (fix !== undefined && !runtime.deleted && !urgent && !runtime.stopRequested) {
+    runtime.fixing = true;
+    await runTurn(host, runtime, fix, [], []);
+    return;
+  }
+  // The check left the chat in the state of a command and no turn follows
+  // it: without this the panel would show a running command for ever.
+  if (!runtime.deleted) {
+    setState(host, 'idle', runtime);
+  }
   void pumpQueue(host, runtime);
 }
 

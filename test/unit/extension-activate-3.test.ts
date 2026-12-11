@@ -78,6 +78,7 @@ describe('extension activation', () => {
         collapseTools: true,
         collapseCode: true,
         showToolSteps: true,
+        statusBarLimits: 'weekly',
         speechLanguage: 'ru',
         microphone: 'Mic 1'
       }

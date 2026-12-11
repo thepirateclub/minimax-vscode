@@ -83,7 +83,7 @@ export function ApprovalCard({
         </div>
       ) : approval.preview ? (
         <DiffView path={approval.preview.path} lines={approval.preview.lines} />
-      ) : approval.name === 'run_terminal' ? (
+      ) : approval.name === 'run_terminal' || approval.name === 'run_background' ? (
         // The command reads like the line of a terminal, not like a json dump.
         <pre className="tool-input approval-command">
           <span className="term-prompt">$ </span>

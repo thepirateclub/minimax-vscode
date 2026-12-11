@@ -7,6 +7,16 @@ export type AgentMode = 'plan' | 'code';
 
 export const AGENT_MODES: AgentMode[] = ['plan', 'code'];
 
+// Which limit the badge of the status bar shows: the 5-hour window, the
+// week, or both.
+export type StatusBarLimits = 'fiveHour' | 'weekly' | 'both';
+
+export const STATUS_BAR_LIMITS: StatusBarLimits[] = ['fiveHour', 'weekly', 'both'];
+
+export function isStatusBarLimits(value: unknown): value is StatusBarLimits {
+  return typeof value === 'string' && (STATUS_BAR_LIMITS as string[]).includes(value);
+}
+
 // How the reasoning of a model is controlled.
 // 'depth' - the model takes levels of the reasoning depth.
 // 'variants' - the model thinks or does not, the server picks the depth.

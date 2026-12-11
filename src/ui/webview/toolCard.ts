@@ -152,6 +152,12 @@ export function approvalTitle(name: string, input: Record<string, unknown>): str
   if (name === 'run_terminal') {
     return STRINGS.approveCommand;
   }
+  if (name === 'run_background') {
+    return STRINGS.approveBackground;
+  }
+  if (name === 'background_stop') {
+    return STRINGS.approveBackgroundStop;
+  }
   if (name === 'git_stage') {
     const paths = Array.isArray(input['paths'])
       ? input['paths'].filter((item): item is string => typeof item === 'string')

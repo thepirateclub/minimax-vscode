@@ -35,13 +35,21 @@ export async function verifyTurn(
   const input = { command: settings.verifyCommand };
   handleAgentEvent(host, runtime, { type: 'tool_start', id, name: 'run_terminal', input });
   const [terminal] = createTerminalTools();
-  const result = await terminal!.execute(input, {
-    workspaceRoot: runtime.workspaceRoot,
-    signal: new AbortController().signal,
-    logger: host.logger,
-    sessionId: runtime.id,
-    progress: (line) => handleAgentEvent(host, runtime, { type: 'tool_progress', id, line })
-  });
+  // Stop and Send now reach the command of the check through this signal.
+  const controller = new AbortController();
+  runtime.verifyAbort = controller;
+  let result;
+  try {
+    result = await terminal!.execute(input, {
+      workspaceRoot: runtime.workspaceRoot,
+      signal: controller.signal,
+      logger: host.logger,
+      sessionId: runtime.id,
+      progress: (line) => handleAgentEvent(host, runtime, { type: 'tool_progress', id, line })
+    });
+  } finally {
+    runtime.verifyAbort = undefined;
+  }
   const failed = result.isError === true || (exitCodeOf(result.content) ?? 0) !== 0;
   handleAgentEvent(host, runtime, {
     type: 'tool_end',

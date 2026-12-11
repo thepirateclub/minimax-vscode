@@ -2,7 +2,7 @@
   "name": "minimax-agent",
   "displayName": "MiniMax Agent",
   "description": "Coding agent for VS Code powered by MiniMax models",
-  "version": "0.47.0",
+  "version": "0.50.0",
   "publisher": "katagarov",
   "license": "MIT",
   "repository": {
@@ -282,6 +282,17 @@
           "type": "boolean",
           "default": true,
           "description": "Shows the steps of the tools in the chat. The actions of one step stand under a header, the step is folded by default."
+        },
+        "minimax.statusBarLimits": {
+          "type": "string",
+          "enum": ["fiveHour", "weekly", "both"],
+          "enumDescriptions": [
+            "The share of the 5-hour window that is left.",
+            "The share of the week that is left.",
+            "Both limits."
+          ],
+          "default": "fiveHour",
+          "description": "The limit the MiniMax badge in the status bar shows."
         },
         "minimax.speechLanguage": {
           "type": "string",

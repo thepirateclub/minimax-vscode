@@ -14,7 +14,7 @@ const READ = new Set([
   'web_fetch'
 ]);
 const EDIT = new Set(['write_file', 'edit_file']);
-const RUN = new Set(['run_terminal', 'run_cmd', 'repl_node', 'repl_python']);
+const RUN = new Set(['run_terminal', 'run_cmd', 'run_background', 'background_stop', 'repl_node', 'repl_python']);
 const SEARCH = new Set(['search_code', 'web_search']);
 
 // A group shorter than this reads card by card, the summary would repeat it.

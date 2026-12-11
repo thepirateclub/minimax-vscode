@@ -1,6 +1,7 @@
 import type { BackupStore } from '../storage/backups';
 import type { ProjectSearch } from '../search/project';
 import type { DiagnosticsProvider } from './diagnostics';
+import { createBackgroundTools } from './background';
 import { createCmdTools } from './cmd';
 import { createDeleteTools } from './delete';
 import { createCompareTools } from './compare';
@@ -52,6 +53,7 @@ export function createAllTools(deps: AllToolDeps): ToolEntry[] {
     ...createExistsTools(),
     ...createGitTools(),
     ...createTerminalTools(),
+    ...createBackgroundTools(),
     ...createCmdTools(),
     ...createTodoTools(),
     ...createTaskFileTools(),

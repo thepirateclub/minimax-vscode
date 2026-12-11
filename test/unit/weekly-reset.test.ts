@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { fetchQuota } from '../../src/api/quota';
 import { formatCountdown } from '../../src/ui/format';
+import { discounts } from '../../src/ui/discounts';
 import { weeklyResetText } from '../../src/ui/usageRows';
 import { quotaTitle, toUiQuota } from '../../src/ui/quotaMeter';
 
@@ -43,10 +44,12 @@ describe('the reset of the weekly limit', () => {
     const at = new Date(2026, 11, 1, 14, 35).getTime();
     expect(weeklyResetText(at, now)).toBe('1 Dec, 14:35 (in 6d 5h 35m)');
     const quota = toUiQuota({ remainingPercent: 76, weeklyRemainingPercent: 83, resetsInMs: 0, weeklyResetsAt: at }, now);
+    // The state of the discount depends on the time zone of the machine.
+    const offer = discounts(now)[0]!;
     expect(quotaTitle(quota, now)).toBe(
       '5-hour window: 76% left\n' +
         'Week: 83% left, resets 1 Dec, 14:35 (in 6d 5h 35m)\n' +
-        'Off-peak 0.5×: text models cost 50% less quota (23:00–09:00 UTC+8 daily)'
+        'Off-peak discount for text models (-50%): ' + offer.note
     );
   });
 });

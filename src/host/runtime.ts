@@ -61,6 +61,13 @@ export interface RuntimeSession {
   // The reader pressed Send now on a message of the queue while a turn
   // ran: the turn stops and the queue does not go on hold.
   sendNow?: boolean;
+  // The reader stopped the turn or asked for a message of the queue now
+  // while the turn was still getting ready: the request reached the turn
+  // before this one, so this turn must not go out.
+  stopRequested?: boolean;
+  // The check of the project that runs after the turn. Stop and Send now
+  // break the command of the check through it.
+  verifyAbort?: AbortController;
   // The user stopped the turn of this moment.
   turnStopped: boolean;
   // The reason of the last failure of the turn.

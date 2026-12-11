@@ -42,7 +42,13 @@ export function guardTree(child: ChildProcess, timeoutMs: number, signal?: Abort
     killTree(child.pid);
   }, timeoutMs);
   const onAbort = (): void => killTree(child.pid);
-  signal?.addEventListener('abort', onAbort, { once: true });
+  // The stop may come before the command starts: a listener on a signal
+  // that is already aborted never fires, and the command would run on.
+  if (signal?.aborted) {
+    killTree(child.pid);
+  } else {
+    signal?.addEventListener('abort', onAbort, { once: true });
+  }
   const dispose = (): void => {
     clearTimeout(timer);
     signal?.removeEventListener('abort', onAbort);

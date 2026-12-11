@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import type { StatusBarLimits } from '../../../config/models';
 import type { UiSettings, UiSettingsValues } from '../../protocol';
 import { STRINGS } from '../strings';
 import { Field } from './settings/Field';
@@ -25,6 +26,7 @@ function toValues(settings: UiSettings): UiSettingsValues {
     collapseTools: settings.collapseTools,
     collapseCode: settings.collapseCode,
     showToolSteps: settings.showToolSteps,
+    statusBarLimits: settings.statusBarLimits,
     speechLanguage: settings.speechLanguage,
     microphone: settings.microphone
   };
@@ -206,6 +208,16 @@ export function SettingsView({
           <span>{STRINGS.showToolSteps}</span>
         </label>
         <p className="hint">{STRINGS.showToolStepsHint}</p>
+        <Field label={STRINGS.statusBarLimits} hint={STRINGS.statusBarLimitsHint}>
+          <select
+            value={values.statusBarLimits}
+            onChange={(event) => patch({ statusBarLimits: event.target.value as StatusBarLimits })}
+          >
+            <option value="fiveHour">{STRINGS.statusBarLimitsFiveHour}</option>
+            <option value="weekly">{STRINGS.statusBarLimitsWeekly}</option>
+            <option value="both">{STRINGS.statusBarLimitsBoth}</option>
+          </select>
+        </Field>
       </section>
 
       <section className="settings-section">

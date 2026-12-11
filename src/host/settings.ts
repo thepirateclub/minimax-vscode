@@ -30,6 +30,7 @@ export async function postSettings(host: MiniMaxController): Promise<void> {
     collapseTools: settings.collapseTools,
     collapseCode: settings.collapseCode,
     showToolSteps: settings.showToolSteps,
+    statusBarLimits: settings.statusBarLimits,
     maxRetries: settings.maxRetries,
     speechLanguage: settings.speechLanguage,
     microphone: settings.microphone,
@@ -93,6 +94,7 @@ export async function saveSettings(host: MiniMaxController, values: UiSettingsVa
     ['collapseTools', values.collapseTools],
     ['collapseCode', values.collapseCode],
     ['showToolSteps', values.showToolSteps],
+    ['statusBarLimits', values.statusBarLimits],
     ['speechLanguage', values.speechLanguage],
     ['microphone', values.microphone]
   ];
@@ -120,6 +122,7 @@ export async function storeApiKey(host: MiniMaxController, key: string): Promise
 export function applySettings(host: MiniMaxController): void {
   const settings = getSettings();
   void applySemanticProvider(host);
+  host.statusBar.setLimits(settings.statusBarLimits);
   for (const runtime of host.sessions.values()) {
     if (runtime.busy) {
       runtime.agent?.setAutoApprove(settings.autoApprove);
