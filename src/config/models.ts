@@ -28,6 +28,18 @@ export interface ModelInfo {
 
 export const MODELS: ModelInfo[] = [
   {
+    id: 'MiniMax-M4',
+    label: 'MiniMax M4 (1M, multimodal, always thinking)',
+    shortLabel: 'M4',
+    supportsEffort: true,
+    // The thinking of M4 cannot be turned off: the server refuses the
+    // request without it. The depth is lowered with the effort.
+    thinkingAlwaysOn: true,
+    reasoning: 'depth',
+    contextWindow: 1_000_000,
+    maxTokens: 65_536
+  },
+  {
     id: 'MiniMax-M3.1-Flash',
     label: 'MiniMax M3.1 Flash (1M, multimodal, tunable thinking)',
     shortLabel: 'M3.1 Flash',

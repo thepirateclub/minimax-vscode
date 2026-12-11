@@ -19,12 +19,12 @@ The lines come from `git log --numstat`: in a commit with co-authors the lines a
 
 ## Features
 
-- Chat with MiniMax M3.1 Flash and MiniMax M3 in the right-hand VS Code panel (Secondary Side Bar)
+- Chat with MiniMax M4, MiniMax M3.1 Flash and MiniMax M3 in the right-hand VS Code panel (Secondary Side Bar)
 - Streaming answers with a collapsible thinking block: the folded block shows the first words of the reasoning in a single italic line, a click on the line or the header unfolds it
 - Agent actions are grouped into Actions sections: a folded group shows the last action in a single italic line (for example `read_file src/tools/git.ts`), a click on the line or the header opens the action cards
 - File references live right in the input field: typing `@` opens suggestions for open tabs and for project files, the chosen file becomes a chip inside the field showing only its name with the extension
 - Agent mode, model and reasoning level sit in the bottom row of the input field as narrow icon selectors
-- One reasoning switch next to the send button: for M3.1 Flash it holds the depth levels, for M3 it holds only `Off` and `Adaptive`, because the M3 server ignores the depth
+- One reasoning switch next to the send button: for M4 and M3.1 Flash it holds the depth levels, for M3 it holds only `Off` and `Adaptive`, because the M3 server ignores the depth
 - Voice input: the microphone button in the input field records speech through ffmpeg and turns it into text with MiniMax, the live text appears in the field while recording
 - Chat history in the header: a list of saved sessions, deletion, a new chat, the active chat survives a window reload
 - A chat belongs to a project: by default the list shows the chats of the current project, chats of other projects stay in the list and are visible through the `All chats` switch. Every project has its own open chat: opening a project opens the chat that was active in it, and if there are none, a new one is created
@@ -205,7 +205,10 @@ A click on the badge opens the list of the numbers:
 - the token spend of the last day;
 - the remainder of the week in percent;
 - the remainder of the 5-hour window in percent;
-- the cache hit of the day in percent, the share of the input tokens that was read from the cache.
+- the cache hit of the day in percent, the share of the input tokens that was read from the cache;
+- the state of the night discount for the text models.
+
+The night discount: from 23:00 to 09:00 UTC+8 the text models cost half of the quota, the spend goes twice as slow (`Off-peak 0.5×`). The agent works with the text models, so the discount touches every turn. The tooltip of the limits in the header of the panel and the list of the badge name the coefficient and the window, and they tell whether the discount works now or starts in the evening.
 
 The remainders of the windows come from the server, and the spend of the day and the cache hit are counted by the extension itself by the log of the requests: the server gives only the percents and the time until the reset. A separate item of the list is the jump to the agent panel.
 
@@ -238,12 +241,13 @@ A click on the badge in the status bar opens the same numbers: the spend of the 
 
 ## The reasoning of the model
 
-MiniMax M3.1 Flash has the levels of the reasoning depth (`output_config.effort`). MiniMax M3 does not have them: the server ignores `effort` and `reasoning_effort`, the model picks the depth itself. Therefore the bottom row of the input field holds one reasoning switch, but its content depends on the chosen model.
+MiniMax M4 and M3.1 Flash have the levels of the reasoning depth (`output_config.effort`). MiniMax M3 does not have them: the server ignores `effort` and `reasoning_effort`, the model picks the depth itself. Therefore the bottom row of the input field holds one reasoning switch, but its content depends on the chosen model.
 
+- M4: `low`, `medium`, `high`, `xhigh`, `max`. The model always thinks, the thinking cannot be turned off: the server refuses such a request. Only the depth level lowers the latency.
 - M3.1 Flash: `low`, `medium`, `high`, `xhigh`, `max`. The model always thinks.
 - M3: `Off` (a request without a thinking block) and `Adaptive` (a request with `thinking: {type: 'adaptive'}`).
 
-The same selector is in the Settings tab. The settings `minimax.effort` and `minimax.thinking` are kept as they are: the first answers for the level at M3.1 Flash, the second for the `Adaptive` mode at M3.
+The same selector is in the Settings tab. The settings `minimax.effort` and `minimax.thinking` are kept as they are: the first answers for the level at M4 and M3.1 Flash, the second for the `Adaptive` mode at M3.
 
 ## The format of the answer
 

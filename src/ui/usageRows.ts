@@ -4,6 +4,7 @@
 import type { QuotaSnapshot } from '../api/quota';
 import type { UsageSummary } from '../storage/usage';
 import { formatCount, formatCountdown, formatStamp } from './format';
+import { offPeakState } from './offPeak';
 
 export interface UsageRow {
   label: string;
@@ -47,6 +48,10 @@ export function buildUsageRows(
     {
       label: 'The 5-hour window resets',
       value: quota?.resetsAt !== undefined ? weeklyResetText(quota.resetsAt) : 'unknown'
+    },
+    {
+      label: 'Off-peak discount for text models',
+      value: offPeakState()
     },
     {
       label: 'Cache hit in the last 24 hours',

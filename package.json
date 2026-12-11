@@ -2,7 +2,7 @@
   "name": "minimax-agent",
   "displayName": "MiniMax Agent",
   "description": "Coding agent for VS Code powered by MiniMax models",
-  "version": "0.46.1",
+  "version": "0.47.0",
   "publisher": "katagarov",
   "license": "MIT",
   "repository": {
@@ -200,11 +200,13 @@
           "scope": "application",
           "enum": [
             "",
+            "MiniMax-M4",
             "MiniMax-M3",
             "MiniMax-M3.1-Flash"
           ],
           "enumDescriptions": [
             "Off: a turn fails when the chat model is not available.",
+            "The turn goes on MiniMax-M4 when the chat model is not available.",
             "The turn goes on MiniMax-M3 when the chat model is not available.",
             "The turn goes on MiniMax-M3.1-Flash when the chat model is not available."
           ],
@@ -215,11 +217,13 @@
           "default": "",
           "enum": [
             "",
+            "MiniMax-M4",
             "MiniMax-M3",
             "MiniMax-M3.1-Flash"
           ],
           "enumDescriptions": [
             "Off: the model of the chat plans and works alone.",
+            "MiniMax-M4 writes the plan of the turn, the model of the chat does the work.",
             "MiniMax-M3 writes the plan of the turn, the model of the chat does the work.",
             "MiniMax-M3.1-Flash writes the plan of the turn, the model of the chat does the work."
           ],

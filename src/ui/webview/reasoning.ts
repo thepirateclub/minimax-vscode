@@ -8,8 +8,8 @@ export function reasoningControl(model: string): ReasoningControl {
   return findModel(model)?.reasoning ?? 'depth';
 }
 
-// M3.1 Flash takes the depth of the reasoning, M3 only thinks or not, the
-// server picks the depth there.
+// M4 and M3.1 Flash take the depth of the reasoning, M3 only thinks or
+// not, the server picks the depth there.
 export function reasoningOptions(model: string): ReasoningValue[] {
   if (reasoningControl(model) === 'variants') {
     return ['off', 'adaptive'];

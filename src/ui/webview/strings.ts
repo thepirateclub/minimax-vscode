@@ -28,7 +28,7 @@ export const STRINGS = {
   reasoningAdaptive: 'Adaptive',
   reasoningOffHint: 'The model answers without a reasoning chain.',
   reasoningAdaptiveHint: 'The model reasons before it answers, the depth is chosen by the model.',
-  reasoningDepthHint: 'The depth of the reasoning of M3.1 Flash, the model always thinks.',
+  reasoningDepthHint: 'The depth of the reasoning of M4 and M3.1 Flash, the model always thinks.',
   reasoningVariantsHint: 'M3 thinks when the mode is adaptive, the model picks the depth.',
   thinking: 'Thinking',
   thinkingOn: 'On',

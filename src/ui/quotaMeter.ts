@@ -5,6 +5,7 @@
 
 import type { QuotaSnapshot } from '../api/quota';
 import { formatDuration } from './format';
+import { offPeakNote } from './offPeak';
 import { weeklyResetText } from './usageRows';
 
 export interface UiQuota {
@@ -62,6 +63,9 @@ export function quotaTitle(quota: UiQuota, now: number = Date.now()): string {
         : '';
     lines.push('Week: ' + Math.round(quota.weekly) + '% left' + reset);
   }
+  // The offer of the plan: the quota is spent twice as slow in the
+  // off-peak hours, the user plans the heavy work around it.
+  lines.push(offPeakNote());
   return lines.join('\n');
 }
 
