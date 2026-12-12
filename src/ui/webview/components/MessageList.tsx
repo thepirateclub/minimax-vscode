@@ -32,6 +32,7 @@ export function MessageList({
   showToolSteps,
   onApprove,
   onReject,
+  onAnswer,
   onOpenFile,
   onRetry,
   onRewind,
@@ -52,6 +53,7 @@ export function MessageList({
   showToolSteps: boolean;
   onApprove: (id: string, allowForSession: boolean) => void;
   onReject: (id: string) => void;
+  onAnswer: (id: string, answers: string[]) => void;
   onOpenFile: (path: string, line?: number) => void;
   onRetry: (id: string) => void;
   onRewind: (id: string) => void;
@@ -222,6 +224,7 @@ export function MessageList({
               repeatedThinking={isRepeatedThinking(feed[index - 1])}
               onApprove={onApprove}
               onReject={onReject}
+              onAnswer={onAnswer}
               onOpenFile={onOpenFile}
               onRetry={onRetry}
               onRewind={onRewind}

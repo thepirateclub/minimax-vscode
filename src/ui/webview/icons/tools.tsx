@@ -235,6 +235,19 @@ export function IconClock(): ReactNode {
   );
 }
 
+// A circle with a question mark, the agent asks the reader.
+
+export function IconQuestion(): ReactNode {
+  // lucide "circle-help"
+  return (
+    <Svg>
+      <circle cx="12" cy="12" r="10" />
+      <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" />
+      <path d="M12 17h.01" />
+    </Svg>
+  );
+}
+
 // A triangle with a mark, the message of the queue failed.
 
 export function IconAlert(): ReactNode {

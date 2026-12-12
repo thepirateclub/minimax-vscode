@@ -152,27 +152,30 @@ export function waitForOutput(pid: number, timeoutMs: number): Promise<void> {
   });
 }
 
-export function killProcess(entry: BackgroundProcess): void {
-  if (entry.state === 'running') {
-    killTree(entry.pid);
-  }
+export function killProcess(entry: BackgroundProcess): Promise<void> {
+  return entry.state === 'running' ? killTree(entry.pid) : Promise.resolve();
 }
 
 // The chat is gone: its processes go with it, the entries leave the registry.
-export function stopBackgroundSession(sessionId: string): void {
+// The promise is done when the processes are killed.
+export async function stopBackgroundSession(sessionId: string): Promise<void> {
+  const kills: Promise<void>[] = [];
   for (const entry of listProcesses()) {
     if (entry.sessionId !== sessionId) {
       continue;
     }
-    killProcess(entry);
+    kills.push(killProcess(entry));
     forget(entry.pid);
   }
+  await Promise.all(kills);
 }
 
 // The extension is closing: nothing is left running behind it.
-export function resetBackgroundProcesses(): void {
+export async function resetBackgroundProcesses(): Promise<void> {
+  const kills: Promise<void>[] = [];
   for (const entry of listProcesses()) {
-    killProcess(entry);
+    kills.push(killProcess(entry));
     forget(entry.pid);
   }
+  await Promise.all(kills);
 }

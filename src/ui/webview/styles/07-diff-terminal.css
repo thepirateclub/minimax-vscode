@@ -28,6 +28,56 @@
   color: var(--fg);
 }
 
+/* the questions of the agent */
+.ask {
+  border: 1px solid var(--focus);
+  border-radius: var(--radius);
+  padding: 12px;
+  background: var(--surface);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ask-title {
+  font-weight: 600;
+  font-size: var(--fs-md);
+}
+
+.ask-count {
+  margin-right: 6px;
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.ask-answers {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: var(--fs-sm);
+  color: var(--muted);
+}
+
+.ask-answer-question {
+  margin-right: 6px;
+}
+
+.ask-answer-text {
+  color: var(--fg);
+}
+
+.ask-options,
+.ask-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.ask-input {
+  flex: 1 1 160px;
+  min-width: 0;
+}
+
 /* the blocks of a monospace text share one frame */
 .diff,
 .file-read,

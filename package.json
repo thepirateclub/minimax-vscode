@@ -2,7 +2,7 @@
   "name": "minimax-agent",
   "displayName": "MiniMax Agent",
   "description": "Coding agent for VS Code powered by MiniMax models",
-  "version": "0.52.0",
+  "version": "0.54.0",
   "publisher": "katagarov",
   "license": "MIT",
   "repository": {
@@ -456,6 +456,12 @@
           "type": "boolean",
           "default": false,
           "description": "The agent searches the web with the M Plan key (the web_search tool). The queries go to MiniMax."
+        },
+        "minimax.programmaticToolCalling": {
+          "scope": "application",
+          "type": "boolean",
+          "default": true,
+          "description": "The agent may write a JavaScript program that calls its tools (the run_tool_script tool). The program runs in a process of its own, without files and without network; every tool it calls waits for the approval of the user, as a direct call does."
         },
         "minimax.verifyCommand": {
           "type": "string",

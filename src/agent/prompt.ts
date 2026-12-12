@@ -99,6 +99,10 @@ const TOOL_LINES: Array<{ name: string; line: string }> = [
     line: '- git_tag(name, message?, ref?, force?) - create a tag on a commit, a mark of a release'
   },
   {
+    name: 'git_tag_delete',
+    line: '- git_tag_delete(name) - delete a tag of the local repository, the commit it pointed to stays'
+  },
+  {
     name: 'run_terminal',
     line: '- run_terminal(command, cwd?, timeout_ms?) - run a shell command in the workspace root'
   },
@@ -129,6 +133,14 @@ const TOOL_LINES: Array<{ name: string; line: string }> = [
   {
     name: 'repl_python',
     line: '- repl_python(code, timeout_ms?, reset?) - run a piece of python in an interpreter that lives between the calls'
+  },
+  {
+    name: 'run_tool_script',
+    line: '- run_tool_script(code, timeout_ms?) - run a JavaScript program that calls the tools as await tools.name({...}); only what the program prints or returns comes back'
+  },
+  {
+    name: 'ask_user',
+    line: '- ask_user(questions) - ask the user a list of questions (a question may carry options) and wait for the answers'
   },
   {
     name: 'container_list',
@@ -282,10 +294,20 @@ export function buildSystemPrompt(context: PromptContext): string {
       : '- Make the smallest change that solves the task. Prefer edit_file over write_file when only part of a file changes.\n' +
         '- A command that does not end by itself (a dev server, a watcher) goes to run_background, not to run_terminal: run_terminal would wait for it until the timeout and then kill it. run_background returns a pid, read the output with background_output and stop the process with background_stop.',
     '- Never run a delete command in the terminal (rm, rmdir, del, erase, rd, Remove-Item), the delete_files tool does the work and asks the user before the files go away.',
-    '- Never run a git command in the terminal, the git tools do the same work and read the output of git in the code: git_status, git_diff, git_log, git_show, git_branch, git_blame, git_stage, git_commit, git_branch_create, git_checkout, git_merge, git_tag, git_worktree_list, git_worktree_add, git_worktree_remove.',
+    '- Never run a git command in the terminal, the git tools do the same work and read the output of git in the code: git_status, git_diff, git_log, git_show, git_branch, git_blame, git_stage, git_commit, git_branch_create, git_checkout, git_merge, git_tag, git_tag_delete, git_worktree_list, git_worktree_add, git_worktree_remove.',
     '- When the work has more than one step, keep the tasks of the project in its file with tasks_update: add a task when the plan starts and mark it as done with the action complete when it is done. Update the status of the tasks as the work goes, not at the end of it. Use todo_write as well, it is the list of the session that the reader sees over the chat: keep exactly one task in_progress, set it before you start the task and mark it completed as soon as it is done, in the same response as the next call.',
     '- After a tool returns, use its output. Never guess the content of a file you have not read.',
     '- Work in batches, not in a loop of one call and one thought. Before you act, write a short list of the next 2-5 steps, then make all the independent tool calls of that list in one response: read several files at once, run several searches at once. Think again only when the results change the plan.',
+    ...(context.tools.includes('run_tool_script')
+      ? [
+          '- Use run_tool_script when several tool calls follow one pattern (a loop, a fan-out, filtering or counting their results): the program calls the tools itself and only its output enters the context. Call a tool directly when the next step depends on what the previous one answered.'
+        ]
+      : []),
+    ...(context.tools.includes('ask_user')
+      ? [
+          '- When the request is ambiguous and the answer changes what you do next, call ask_user with a list of questions instead of guessing or asking in plain text. Ask only what the user can answer, and stop asking once the answers are enough.'
+        ]
+      : []),
     '- Keep your scratch in your notes: a piece of code you study, a finding, a plan, a list of places to change goes to note_write, never to a file of the project such as tmp/ or notes.txt. Read the notes back with note_read and note_search instead of reading such files again.',
     '- Write a note at these moments, without being asked: after you read or compare a large file, after you finish a part of an analysis, before a long series of edits (the list of places to change), and when you find a fact you will need later. The old results of the tools are cleared from the context, the notes stay. At the start of a task, look at the notes of the project in the context and read the ones that match it.',
     '- Never write a script that cuts code out of files, counts lines or compares pieces through files in temp/ or tmp/: compare two functions with compare (path_a, symbol_a, path_b, symbol_b), count or find lines inside a function with grep (path, symbol, count_only), and print a result instead of writing it to a file.',

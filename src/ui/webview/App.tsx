@@ -263,6 +263,7 @@ export function App({ vscode }: { vscode: VsCodeApi }) {
             showToolSteps={state.showToolSteps}
             onApprove={approve}
             onReject={reject}
+            onAnswer={(id, answers) => vscode.postMessage({ type: 'answer', id, answers })}
             onOpenFile={openFile}
             onRetry={(id) => {
               // The reader asked for a new turn: the feed shows the end of

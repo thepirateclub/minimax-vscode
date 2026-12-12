@@ -155,7 +155,7 @@ const runBackground: ToolEntry = {
     if (pid === undefined || ctx.signal.aborted) {
       // The stop came while the shell was being chosen: nothing may stay
       // running behind a stopped turn.
-      killTree(pid);
+      void killTree(pid);
       return failed('run_background failed: the turn was stopped before the process started');
     }
     addProcess({ pid, command, cwd, sessionId: ctx.sessionId ?? '' });
@@ -281,7 +281,7 @@ const stopBackground: ToolEntry = {
     if (entry.state === 'exited') {
       return { content: 'pid ' + pid + ' is not running anymore (' + stateOf(entry) + '), nothing to stop.', isError: false };
     }
-    killProcess(entry);
+    await killProcess(entry);
     let timer: ReturnType<typeof setTimeout> | undefined;
     await Promise.race([
       entry.exited,

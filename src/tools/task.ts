@@ -104,7 +104,9 @@ export function toolAllowedForRole(
   entry: { name: string; sideEffect: boolean },
   role: TaskRole
 ): boolean {
-  if (entry.name === 'task') {
+  // No child starts a child of its own and no child asks the reader: the
+  // questions come back to the parent.
+  if (entry.name === 'task' || entry.name === 'ask_user') {
     return false;
   }
   if (role === 'worker' || !entry.sideEffect) {

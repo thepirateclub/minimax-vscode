@@ -3,7 +3,7 @@ import { deleteToolFor } from './deleteCommand';
 import { SCRATCH_REFUSAL, writesScratch } from './scratch';
 import { execFile, type ExecFileException } from 'node:child_process';
 import { resolveWorkspacePath } from '../paths';
-import { guardTree, spawnShell, type TreeGuard } from './processTree';
+import { guardTree, runShell, type TreeGuard } from './processTree';
 import { watchOutput, type LiveOutput } from './liveOutput';
 import type { ToolEntry } from './types';
 
@@ -111,6 +111,14 @@ export function gitToolFor(command: string): string | undefined {
     if (sub === 'worktree') {
       const action = tokens[index + 1];
       return action === undefined ? undefined : WORKTREE_TOOLS[sub + ' ' + action];
+    }
+    // Deleting a tag is a tool of its own, the action of the command tells
+    // which of the two tools of the tag has to serve it.
+    if (
+      sub === 'tag' &&
+      tokens.slice(index + 1).some((token) => token === '-d' || token === '--delete')
+    ) {
+      return 'git_tag_delete';
     }
     if (sub !== undefined && GIT_TOOLS[sub] !== undefined) {
       return GIT_TOOLS[sub];
@@ -232,10 +240,10 @@ export function createTerminalTools(): ToolEntry[] {
           // The command runs as one PowerShell script: the exit code of the
           // last native command becomes the exit code of the run.
           void windowsShell().then((shell) => {
-            const child = execFile(
+            const child = runShell(
               shell,
               ['-NoProfile', '-NonInteractive', '-Command', powershellScript(command)],
-              { cwd, maxBuffer: 10 * 1024 * 1024, windowsHide: true },
+              { cwd, maxBuffer: 10 * 1024 * 1024 },
               done
             );
             guard = guardTree(child, timeout, ctx.signal);
@@ -243,7 +251,14 @@ export function createTerminalTools(): ToolEntry[] {
           });
           return;
         }
-        const child = spawnShell(posixScript(command), { cwd, maxBuffer: 10 * 1024 * 1024 }, done);
+        // The shell leads its own group of processes, the stop kills the
+        // whole tree.
+        const child = runShell(
+          '/bin/sh',
+          ['-c', posixScript(command)],
+          { cwd, maxBuffer: 10 * 1024 * 1024, detached: true },
+          done
+        );
         guard = guardTree(child, timeout, ctx.signal);
         live = watchOutput(child, ctx.progress);
       });

@@ -150,6 +150,14 @@ export function usePanelMessages(
         setMessages((prev) => prev.filter((item) => item.approval?.id !== message.id));
         return;
       }
+      if (message.type === 'ask_request') {
+        setMessages((prev) => [...prev, { id: message.ask.id, role: 'assistant', ask: message.ask }]);
+        return;
+      }
+      if (message.type === 'ask_resolved') {
+        setMessages((prev) => prev.filter((item) => item.ask?.id !== message.id));
+        return;
+      }
       if (message.type === 'status') {
         setState((prev) => ({
           ...prev,
@@ -310,7 +318,7 @@ export function resetAssistant(messages: UiMessage[]): UiMessage[] {
   const next = [...messages];
   for (let i = next.length - 1; i >= 0; i--) {
     const item = next[i]!;
-    if (item.role === 'assistant' && !item.approval) {
+    if (item.role === 'assistant' && !item.approval && !item.ask) {
       next[i] = { ...item, text: '', thinking: '' };
       return next;
     }
@@ -326,7 +334,7 @@ export function appendToAssistant(
   const next = [...messages];
   for (let i = next.length - 1; i >= 0; i--) {
     const item = next[i]!;
-    if (item.role === 'assistant' && !item.approval) {
+    if (item.role === 'assistant' && !item.approval && !item.ask) {
       next[i] = { ...item, [field]: (item[field] ?? '') + delta };
       return next;
     }

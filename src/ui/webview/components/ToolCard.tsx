@@ -115,7 +115,7 @@ export function ToolCard({
               content={tool.content ?? (tool.running ? (tool.progress ?? []).join('\n') : '')}
               running={tool.running === true}
             />
-          ) : tool.name === 'repl_node' || tool.name === 'repl_python' ? (
+          ) : tool.name === 'repl_node' || tool.name === 'repl_python' || tool.name === 'run_tool_script' ? (
             <ReplView
               toolName={tool.name}
               code={String(tool.input['code'] ?? '')}

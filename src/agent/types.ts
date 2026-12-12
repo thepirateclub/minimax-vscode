@@ -7,7 +7,7 @@ import type {
 } from '../api/types';
 import type { AgentMode } from '../config/models';
 import type { ToolRegistry } from '../tools/registry';
-import type { ChangedFile } from '../tools/types';
+import type { ChangedFile, AskQuestion } from '../tools/types';
 import type { ApprovalGate, DiffPreview } from '../ui/approvals';
 import type { SessionState, ToolStateUpdate } from './state';
 import type { Logger } from '../logger';
@@ -82,6 +82,9 @@ export interface AgentRunOptions {
   sessionState?: SessionState;
   // The id of the session, the tools know who they work for.
   sessionId?: string;
+  // The questions of the agent to the reader. The session waits for the
+  // answers, a stopped turn answers nothing. A sub-agent has no way to ask.
+  ask?: (questions: AskQuestion[]) => Promise<string[] | undefined>;
   logger: Logger;
   onEvent: (event: AgentEvent) => void;
 }

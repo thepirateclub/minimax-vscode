@@ -42,14 +42,17 @@ function tool(name: string) {
 }
 
 describe('the new actions of git', () => {
-  it('keeps the merge and the tag behind the confirmation of the reader', () => {
+  it('keeps the merge and the tools of the tag behind the confirmation of the reader', () => {
     const entries = createGitTools();
     const merge = entries.find((item) => item.name === 'git_merge');
     const tag = entries.find((item) => item.name === 'git_tag');
+    const tagDelete = entries.find((item) => item.name === 'git_tag_delete');
     expect(merge?.approval).toBe('always');
     expect(merge?.sideEffect).toBe(true);
     expect(tag?.approval).toBe('always');
     expect(tag?.sideEffect).toBe(true);
+    expect(tagDelete?.approval).toBe('always');
+    expect(tagDelete?.sideEffect).toBe(true);
   });
 
   it('merges a branch into the current one', async () => {
@@ -93,6 +96,36 @@ describe('the new actions of git', () => {
   it('refuses a tag that starts with a dash', async () => {
     const root = await makeRepo();
     const result = await tool('git_tag').execute(
+      { name: '--upload-pack=evil' },
+      makeContext(root)
+    );
+    expect(result.isError).toBe(true);
+    expect(result.content).toContain('dash');
+  });
+
+  it('deletes a tag and keeps the commit it pointed to', async () => {
+    const root = await makeRepo();
+    const head = (await git(root, 'rev-parse', 'HEAD')).trim();
+    await tool('git_tag').execute({ name: '1.2.0' }, makeContext(root));
+    const result = await tool('git_tag_delete').execute({ name: '1.2.0' }, makeContext(root));
+    expect(result.isError).toBeFalsy();
+    // Git names the commit that lost the tag.
+    expect(result.content).toContain('1.2.0');
+    expect(result.content).toContain(head.slice(0, 7));
+    expect(await git(root, 'tag', '--list')).not.toContain('1.2.0');
+    expect((await git(root, 'rev-parse', 'HEAD')).trim()).toBe(head);
+  });
+
+  it('refuses to delete a tag that does not exist', async () => {
+    const root = await makeRepo();
+    const result = await tool('git_tag_delete').execute({ name: '9.9.9' }, makeContext(root));
+    expect(result.isError).toBe(true);
+    expect(result.content).toContain('9.9.9');
+  });
+
+  it('refuses to delete a tag whose name starts with a dash', async () => {
+    const root = await makeRepo();
+    const result = await tool('git_tag_delete').execute(
       { name: '--upload-pack=evil' },
       makeContext(root)
     );

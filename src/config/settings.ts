@@ -40,6 +40,9 @@ export interface MiniMaxSettings {
   // The MCP servers of the user, the form of `mcpServers` of Claude and Cursor.
   mcpServers: Record<string, unknown>;
   enableWebSearch: boolean;
+  // The agent may write a program that calls its tools, the program runs
+  // in a process of its own.
+  programmaticToolCalling: boolean;
   rulesEnabled: boolean;
   verifyCommand: string;
   verifyRounds: number;
@@ -112,6 +115,7 @@ export function getSettings(): MiniMaxSettings {
     denyPaths: userValue<string[]>(cfg, 'denyPaths', DEFAULT_DENY_PATHS),
     mcpServers: userValue<Record<string, unknown>>(cfg, 'mcpServers', {}),
     enableWebSearch: userValue<boolean>(cfg, 'enableWebSearch', false),
+    programmaticToolCalling: userValue<boolean>(cfg, 'programmaticToolCalling', true),
     rulesEnabled: cfg.get<boolean>('rulesEnabled', true),
     // The command runs without a question: a repository must not name it.
     verifyCommand: userValue<string>(cfg, 'verifyCommand', ''),

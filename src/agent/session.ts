@@ -6,7 +6,8 @@ import type { AgentRunOptions, AgentRunResult } from './types';
 import { buildPreview } from '../tools/preview';
 import { approvalFiles } from '../tools/delete';
 import { ApprovalGate, type ApprovalDecision } from '../ui/approvals';
-import type { UiApproval } from '../ui/protocol';
+import type { UiApproval, UiAsk } from '../ui/protocol';
+import type { AskQuestion } from '../tools/types';
 
 export interface SessionOptions extends AgentRunOptions {
   // The context window of the model, the history is cut to fit into it.
@@ -23,6 +24,9 @@ export interface SessionOptions extends AgentRunOptions {
   contextProvider?: () => Promise<string>;
   autoApprove: string[];
   onApproval: (approval: UiApproval) => void;
+  // The questions of the agent to the reader. Absent in a sub-agent: it
+  // returns its questions to the parent instead.
+  onAsk?: (ask: UiAsk) => void;
   // The old turns the cut throws away become a digest in the system prompt.
   summarize?: boolean;
   // The digest of the saved chat, and the place the new one goes to.
@@ -35,14 +39,20 @@ export interface SessionOptions extends AgentRunOptions {
 // a call of another chat.
 let approvalCounter = 0;
 
+// The counter of the questions of the whole host, the same as for the
+// approvals: the id must not point at a call of another chat.
+let askCounter = 0;
+
 export class AgentSession {
   private readonly options: SessionOptions;
   private readonly pending = new Map<string, (decision: ApprovalDecision) => void>();
+  private readonly pendingAsks = new Map<string, (answers: string[] | undefined) => void>();
   private readonly approval: ApprovalGate;
   private history: AnthropicMessage[] = [];
   private agent: Agent | undefined;
   private systemPrompt: string;
   private approvalCounter = 0;
+  private askCounter = 0;
   // The stop of the current turn. A stop can come while the prompt or the
   // plan is built, before the agent of the turn exists: the old agent is
   // already done and its abort went nowhere, the turn then ran anyway.
@@ -90,6 +100,11 @@ export class AgentSession {
       this.pending.delete(id);
       resolve({ approved: false, allowForSession: false });
     }
+    // The turn may also wait for the answers of the reader.
+    for (const [id, resolve] of this.pendingAsks) {
+      this.pendingAsks.delete(id);
+      resolve(undefined);
+    }
   }
 
   approve(id: string, allowForSession: boolean): boolean {
@@ -124,7 +139,9 @@ export class AgentSession {
     );
     // The options of the session carry the options of the agent, a new
     // field of the agent reaches it without a list of names here.
-    const run: AgentRunOptions = this.options;
+    // The agent asks the reader through the session, a sub-agent has no
+    // such option and its tool refuses.
+    const run: AgentRunOptions = { ...this.options, ask: (questions) => this.ask(questions) };
     if (this.turnAbort.signal.aborted) {
       // The reader stopped the turn before the agent began: the same event
       // as a stopped run, nothing goes to the server.
@@ -184,6 +201,32 @@ export class AgentSession {
     } catch (error) {
       this.options.logger.error('the digest of the history failed', error);
     }
+  }
+
+  // The questions of the agent to the reader. The panel shows them one
+  // after another and sends the answers together.
+  ask(questions: AskQuestion[]): Promise<string[] | undefined> {
+    if (!this.options.onAsk) {
+      return Promise.resolve(undefined);
+    }
+    this.askCounter += 1;
+    askCounter += 1;
+    const id = 'ask-' + Date.now().toString(36) + '-' + askCounter + '-' + this.askCounter;
+    return new Promise<string[] | undefined>((resolve) => {
+      this.pendingAsks.set(id, resolve);
+      this.options.onAsk?.({ id, questions });
+    });
+  }
+
+  // The answers of the reader. A card that nobody waits for stays.
+  answer(id: string, answers: string[]): boolean {
+    const resolve = this.pendingAsks.get(id);
+    if (!resolve) {
+      return false;
+    }
+    this.pendingAsks.delete(id);
+    resolve(answers);
+    return true;
   }
 
   private async requestApproval(

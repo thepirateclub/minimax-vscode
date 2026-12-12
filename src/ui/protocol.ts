@@ -56,6 +56,19 @@ export interface UiApproval {
   files?: UiApprovalFile[];
 }
 
+// A question of the agent to the reader.
+export interface UiQuestion {
+  question: string;
+  options?: string[];
+}
+
+// The questions of one call of ask_user: the panel shows them one after
+// another and sends the answers together.
+export interface UiAsk {
+  id: string;
+  questions: UiQuestion[];
+}
+
 // The kind of a notice: a note, a warning or a failure.
 export type NoticeKind = 'info' | 'warn' | 'error';
 
@@ -71,6 +84,8 @@ export interface UiMessage {
   thinking?: string;
   tool?: UiToolCall;
   approval?: UiApproval;
+  // The questions of the agent that wait for an answer.
+  ask?: UiAsk;
   // The kind of a notice.
   kind?: NoticeKind;
   // The time of the step that ends with this message.
@@ -253,6 +268,9 @@ export type ExtToWeb =
   | { type: 'tool_progress'; id: string; line: string }
   | { type: 'approval_request'; approval: UiApproval }
   | { type: 'approval_resolved'; id: string; approved: boolean }
+  // The questions of the agent, the card leaves with the answers.
+  | { type: 'ask_request'; ask: UiAsk }
+  | { type: 'ask_resolved'; id: string }
   | { type: 'status'; state: AgentState; tokens?: number }
   | { type: 'theme'; kind: ThemeKind }
   | { type: 'usage'; turns: UiUsageTurn[] }
@@ -314,6 +332,8 @@ export type WebToExt =
   | { type: 'rewind'; id: string }
   | { type: 'approve'; id: string; allowForSession: boolean }
   | { type: 'reject'; id: string }
+  // The answers of the questions of ask_user, in the order of the questions.
+  | { type: 'answer'; id: string; answers: string[] }
   | { type: 'new_session' }
   | { type: 'select_session'; id: string }
   | { type: 'delete_session'; id: string }

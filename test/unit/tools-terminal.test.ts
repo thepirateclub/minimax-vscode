@@ -4,6 +4,11 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { createTerminalTools } from '../../src/tools/terminal';
 
+// A command that prints its line and ends at once, and leaves a process
+// behind that holds the output of the command open for a few seconds.
+const HOLDER =
+  'node -e "const c = require(\'child_process\').spawn(process.execPath, [\'-e\', \'setTimeout(() => {}, 6000)\'], { stdio: \'inherit\', detached: true, windowsHide: true }); c.unref(); console.log(\'held by \' + c.pid)"';
+
 function makeContext(root: string) {
   return {
     workspaceRoot: root,
@@ -52,6 +57,38 @@ describe('run_terminal', () => {
     expect(result.isError).toBe(true);
     expect(result.content).toContain('git_status');
   });
+
+  it('names the tool that deletes a tag', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'mm-'));
+    const tool = createTerminalTools().find((t) => t.name === 'run_terminal');
+    const remove = await tool!.execute({ command: 'git tag -d 1.2.0' }, makeContext(root));
+    expect(remove.isError).toBe(true);
+    expect(remove.content).toContain('git_tag_delete');
+    const create = await tool!.execute({ command: 'git tag 1.2.0' }, makeContext(root));
+    expect(create.isError).toBe(true);
+    expect(create.content).toContain('git_tag');
+    expect(create.content).not.toContain('git_tag_delete');
+  });
+
+  it('does not wait for a process that holds the output of the command', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'mm-'));
+    const tool = createTerminalTools().find((t) => t.name === 'run_terminal');
+    // The shell is gone, a process of the command still holds its output:
+    // the answer comes without it, the turn must not stay busy.
+    const result = await tool!.execute({ command: HOLDER }, makeContext(root));
+    const pid = Number(/held by (\d+)/.exec(result.content)?.[1]);
+    try {
+      expect(result.isError).toBe(false);
+      expect(result.content).toContain('[exit code 0]');
+      expect(result.content).toContain('holds the output open');
+    } finally {
+      try {
+        process.kill(pid);
+      } catch {
+        // The process has ended by itself already.
+      }
+    }
+  }, 20000);
 
   it('refuses a git command behind another command', async () => {
     const root = await mkdtemp(join(tmpdir(), 'mm-'));

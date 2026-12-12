@@ -64,6 +64,28 @@ export function sendAllQueued(host: MiniMaxController): void {
   for (const item of runtime.queue.filter((queued) => queued.state === 'error')) {
     moveQueued(item, 'retry');
   }
+  if (runtime.busy) {
+    // Send all does not wait for the turn, as Send now does not: the turn
+    // stops and its end sends the queue, one message after another. The
+    // turn of a message of the queue is not touched, the rest of the queue
+    // follows it anyway.
+    const sending = runtime.queue.some((item) => item.state === 'sending');
+    if (!sending || runtime.stopRequested) {
+      // A stop that is already on its way must not put the queue on hold
+      // again when the turn ends, the reader asked to send it.
+      runtime.sendNow = true;
+    }
+    if (!sending) {
+      runtime.stopRequested = true;
+      runtime.agent?.stop();
+      // The turn may be over and the check of the project may be running:
+      // the queue does not wait for it.
+      runtime.verifyAbort?.abort();
+      dropApprovalCards(host, runtime, false);
+    }
+    postQueue(host, runtime);
+    return;
+  }
   postQueue(host, runtime);
   void pumpQueue(host, runtime);
 }

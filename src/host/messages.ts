@@ -9,6 +9,7 @@ import type { MiniMaxController } from '../extension';
 import type { WebToExt } from '../ui/protocol';
 import { sendQueued, sendAllQueued, removeQueued } from './queue';
 import { dropApprovalCard, dropApprovalCards, agentsByPriority } from './approvals';
+import { dropAskCard, dropAskCards } from './asks';
 import { alwaysConfirms, ruleFor } from '../ui/approvalScope';
 import { persist, loadOlder, selectSession, deleteSession, startNewSession } from './sessions';
 import { handleSend } from './turn';
@@ -113,9 +114,11 @@ export async function handleWebviewMessage(host: MiniMaxController, message: Web
     // and no round of fixes follows a stopped turn.
     runtime?.verifyAbort?.abort();
     // The stop rejects every approval that waits, the cards of them leave
-    // the chat with the answer.
+    // the chat with the answer. The questions that wait for an answer leave
+    // it too.
     if (runtime) {
       dropApprovalCards(host, runtime, false);
+      dropAskCards(host, runtime);
     }
     return;
   }
@@ -164,6 +167,17 @@ export async function handleWebviewMessage(host: MiniMaxController, message: Web
     }
     if (!dropApprovalCard(host, message.id, false)) {
       host.panel.post({ type: 'approval_resolved', id: message.id, approved: false });
+    }
+    return;
+  }
+  if (message.type === 'answer') {
+    // The answers of the questions of ask_user. The card leaves the chat,
+    // the questions and the answers stay in the card of the tool.
+    const handled = agentsByPriority(host).some((agent) => agent.answer(message.id, message.answers));
+    if (!handled && !dropAskCard(host, message.id)) {
+      // The card has no owner, the panel of the open chat still has to
+      // let it go.
+      host.panel.post({ type: 'ask_resolved', id: message.id });
     }
     return;
   }

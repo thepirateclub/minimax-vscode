@@ -13,6 +13,8 @@ import { createFileTools } from './fs';
 import { createGitTools } from './git';
 import { createGoalTools } from './goal';
 import { createReplTools } from './repl';
+import { createAskTools } from './ask';
+import { createScriptTools } from './script';
 import { createTaskTools, type TaskOptions } from './task';
 import { createTaskFileTools } from './tasks';
 import { createTerminalTools } from './terminal';
@@ -41,6 +43,8 @@ export interface AllToolDeps {
   web?: WebToolOptions;
   // The notes of the agent in .minimax/agent, absent in the tests.
   notes?: NoteToolOptions['notes'];
+  // The setting of programmatic tool calling, on in the tests.
+  programmaticToolCalling?: () => boolean;
 }
 
 export function createAllTools(deps: AllToolDeps): ToolEntry[] {
@@ -58,6 +62,8 @@ export function createAllTools(deps: AllToolDeps): ToolEntry[] {
     ...createTodoTools(),
     ...createTaskFileTools(),
     ...createReplTools(),
+    ...createAskTools(),
+    ...createScriptTools({ enabled: deps.programmaticToolCalling ?? (() => true) }),
     ...createContainerTools(),
     ...createGoalTools(),
     ...createTaskTools({ spawn: deps.spawn }),

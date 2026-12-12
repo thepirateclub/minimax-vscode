@@ -12,6 +12,7 @@ analysis/
 
 # Internal notes of the project, they stay on the machine and never reach the
 # public repository.
+.minimax/agent/
 research_notes/
 reports/
 docs/code-review/

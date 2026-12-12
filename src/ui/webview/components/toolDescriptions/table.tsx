@@ -4,15 +4,16 @@ import { STRINGS } from '../../strings';
 import { todoItems } from '../../todoItems';
 import { countLines, firstLine, readRange, text } from '../toolCardHelpers';
 import { BACKGROUND_DESCRIBERS } from './background';
+import { GIT_DESCRIBERS } from './git';
 import { INSPECT_DESCRIBERS } from './inspect';
 import {
   IconCheck,
   IconDelete,
   IconEdit,
-  IconGit,
   IconGlobe,
   IconList,
   IconModel,
+  IconQuestion,
   IconRead,
   IconSearch,
   IconTerminal,
@@ -52,6 +53,29 @@ const replDescriber: Describer = ({ tool, content }) => ({
   title: REPL_TITLES[tool.name] ?? tool.name,
   summary: firstLine(content)
 });
+
+// A program that calls the tools is the same card: the code and what it
+// printed.
+const scriptDescriber: Describer = ({ content }) => ({
+  icon: <IconTerminal />,
+  title: STRINGS.toolRunToolScript,
+  summary: firstLine(content)
+});
+
+// The questions of the agent: the card names the first one.
+const askDescriber: Describer = ({ input }) => {
+  const questions = input['questions'];
+  const first = Array.isArray(questions) ? questions[0] : undefined;
+  const question =
+    typeof first === 'object' && first !== null
+      ? (first as Record<string, unknown>)['question']
+      : undefined;
+  return {
+    icon: <IconQuestion />,
+    title: STRINGS.toolAskUser,
+    summary: typeof question === 'string' ? question : ''
+  };
+};
 
 // The names of the tools the panel knows. A tool without a row here falls
 // to the generic card, so the list is worth checking against the tools of
@@ -138,117 +162,7 @@ export const DESCRIBERS: Record<string, Describer> = {
     };
   },
   ...BACKGROUND_DESCRIBERS,
-  git_status: ({ content }) => {
-    return {
-      icon: <IconGit />,
-      title: STRINGS.toolGitStatus,
-      summary: firstLine(content)
-    };
-  },
-  git_diff: ({ input, content }) => {
-    const staged = input['staged'] === true;
-    return {
-      icon: <IconGit />,
-      title:
-        STRINGS.toolGitDiff + (staged ? ' (' + STRINGS.toolGitStaged + ')' : ''),
-      summary: countLines(content) + ' ' + STRINGS.toolLines
-    };
-  },
-  git_log: ({ content }) => {
-    return {
-      icon: <IconGit />,
-      title: STRINGS.toolGitLog,
-      summary: countLines(content) + ' ' + STRINGS.toolGitCommits
-    };
-  },
-  git_show: ({ input, content }) => {
-    return {
-      icon: <IconGit />,
-      title: STRINGS.toolGitShow + ' ' + text(input['ref']),
-      summary: firstLine(content)
-    };
-  },
-  git_merge: ({ input, content }) => {
-    return {
-      icon: <IconGit />,
-      title: STRINGS.toolGitMerge + ' ' + text(input['branch']),
-      summary: firstLine(content)
-    };
-  },
-  git_tag: ({ input, content }) => {
-    return {
-      icon: <IconGit />,
-      title: STRINGS.toolGitTag + ' ' + text(input['name']),
-      summary: firstLine(content)
-    };
-  },
-  git_branch: ({ content }) => {
-    return {
-      icon: <IconGit />,
-      title: STRINGS.toolGitBranch,
-      summary: countLines(content) + ' ' + STRINGS.toolGitBranches
-    };
-  },
-  git_blame: ({ paths, content }) => {
-    return {
-      icon: <IconGit />,
-      title: STRINGS.toolGitBlame + ' ' + (paths[0] ?? ''),
-      summary: countLines(content) + ' ' + STRINGS.toolLines
-    };
-  },
-  git_stage: ({ paths, content }) => {
-    const title =
-      paths.length > 1
-        ? STRINGS.toolGitStage + ' ' + paths.length + ' ' + STRINGS.toolFiles
-        : STRINGS.toolGitStage + ' ' + (paths[0] ?? '');
-    return {
-      icon: <IconGit />,
-      title,
-      summary: firstLine(content)
-    };
-  },
-  git_commit: ({ content }) => {
-    return {
-      icon: <IconGit />,
-      title: STRINGS.toolGitCommit,
-      summary: firstLine(content)
-    };
-  },
-  git_branch_create: ({ input, content }) => {
-    return {
-      icon: <IconGit />,
-      title: STRINGS.toolGitBranchCreate + ' ' + text(input['name']),
-      summary: firstLine(content)
-    };
-  },
-  git_checkout: ({ input, content }) => {
-    return {
-      icon: <IconGit />,
-      title: STRINGS.toolGitCheckout + ' ' + text(input['ref']),
-      summary: firstLine(content)
-    };
-  },
-  git_worktree_list: ({ content }) => {
-    return {
-      icon: <IconGit />,
-      title: STRINGS.toolGitWorktrees,
-      summary: countLines(content) + ' ' + STRINGS.toolGitWorktreeCount
-    };
-  },
-  git_worktree_add: ({ paths, content }) => {
-    return {
-      icon: <IconGit />,
-      title: STRINGS.toolGitWorktreeAdd + ' ' + (paths[0] ?? ''),
-      summary: firstLine(content)
-    };
-  },
-  git_worktree_remove: ({ paths, content }) => {
-    return {
-      icon: <IconGit />,
-      title: STRINGS.toolGitWorktreeRemove + ' ' + (paths[0] ?? ''),
-      summary: firstLine(content)
-    };
-  },
+  ...GIT_DESCRIBERS,
   tasks_read: ({ content }) => {
     return {
       icon: <IconList />,
@@ -268,6 +182,8 @@ export const DESCRIBERS: Record<string, Describer> = {
   },
   repl_node: replDescriber,
   repl_python: replDescriber,
+  run_tool_script: scriptDescriber,
+  ask_user: askDescriber,
   container_list: ({ content }) => {
     return {
       icon: <IconList />,

@@ -1,5 +1,6 @@
 import type { AnthropicContentBlock, Usage } from '../api/types';
-import type { ChangedFile } from '../tools/types';
+import { SCRIPT_DENIED_TOOLS } from '../tools/script/protocol';
+import type { ChangedFile, ToolExecutionResult } from '../tools/types';
 import type { ToolStateUpdate } from './state';
 import { forgetReadCalls, MAX_IDENTICAL_CALLS, previewOf, signatureOf } from './toolRunner';
 import type { AgentOptions } from './types';
@@ -13,6 +14,8 @@ export async function callTool(
 ): Promise<{ block: AnthropicContentBlock; usage?: Usage }> {
   const results: AnthropicContentBlock[] = [];
   let extra: Usage | undefined;
+  // The calls a script of this tool makes inside it.
+  let innerCalls = 0;
   const signature = signatureOf(toolUse.name, toolUse.input);
   const seen = (identicalCalls.get(signature) ?? 0) + 1;
   identicalCalls.set(signature, seen);
@@ -154,8 +157,11 @@ export async function callTool(
       depth: options.depth,
       sessionId: options.sessionId,
       sessionState: options.sessionState,
+      ask: options.ask,
       progress: (line) =>
-        options.onEvent({ type: 'tool_progress', id: toolUse.id, line })
+        options.onEvent({ type: 'tool_progress', id: toolUse.id, line }),
+      callTool: (name, input) =>
+        callToolFromScript(options, signal, toolUse.id + '/' + ++innerCalls, name, input)
     });
     // The spend of the child belongs to the action of the parent, the
     // column of the graph of the spend holds the sum. It is not added to
@@ -196,4 +202,74 @@ export async function callTool(
     forgetReadCalls(identicalCalls, options.registry);
   }
   return { block: results[0]!, usage: extra };
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+// A tool called by a script of run_tool_script. It goes through the same
+// checks as a call of the model and gets a card of its own: the reader
+// sees every tool the program runs.
+async function callToolFromScript(
+  options: AgentOptions,
+  signal: AbortSignal,
+  id: string,
+  name: string,
+  input: unknown
+): Promise<ToolExecutionResult> {
+  const refuse = (content: string, args: Record<string, unknown>): ToolExecutionResult => {
+    options.onEvent({ type: 'tool_start', id, name, input: args });
+    options.onEvent({ type: 'tool_end', id, name, content, isError: true });
+    return { content, isError: true };
+  };
+  if (!isRecord(input)) {
+    return refuse('The input of ' + name + ' must be an object.', {});
+  }
+  const entry = options.registry.get(name);
+  if (!entry) {
+    return refuse('Unknown tool: ' + name, input);
+  }
+  if (!options.registry.isAllowed(entry, options.mode)) {
+    const message =
+      'This tool is disabled in plan mode. The user has to switch the agent to code mode first.';
+    return refuse(message, input);
+  }
+  if (SCRIPT_DENIED_TOOLS.includes(name)) {
+    return refuse('The tool ' + name + ' cannot be called from a script.', input);
+  }
+
+  const decision = await options.approval.approve(entry, input);
+  options.onEvent({ type: 'approval_resolved', id, approved: decision.approved });
+  if (!decision.approved) {
+    return refuse('Rejected by the user.', input);
+  }
+
+  options.onEvent({ type: 'tool_start', id, name, input });
+  const diff = await previewOf(options.workspaceRoot, name, input);
+  let result: ToolExecutionResult;
+  try {
+    result = await entry.execute(input, {
+      workspaceRoot: options.workspaceRoot,
+      signal,
+      logger: options.logger,
+      depth: options.depth,
+      sessionId: options.sessionId,
+      sessionState: options.sessionState,
+      progress: (line) => options.onEvent({ type: 'tool_progress', id, line })
+    });
+  } catch (error) {
+    result = { content: error instanceof Error ? error.message : String(error), isError: true };
+  }
+  options.onEvent({
+    type: 'tool_end',
+    id,
+    name,
+    content: result.content,
+    isError: result.isError === true,
+    diff,
+    state: result.state,
+    changed: result.changed
+  });
+  return result;
 }

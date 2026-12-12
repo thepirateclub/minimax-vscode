@@ -133,7 +133,8 @@ export class MiniMaxController {
         },
         webSearchEnabled: () => getSettings().enableWebSearch
       },
-      notes: async (root) => await notesFor(this, root)
+      notes: async (root) => await notesFor(this, root),
+      programmaticToolCalling: () => getSettings().programmaticToolCalling
     })) {
       this.registry.register(tool);
     }

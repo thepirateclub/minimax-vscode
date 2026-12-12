@@ -18,9 +18,12 @@ import {
 import { toolAllowedForRole } from '../../src/tools/task';
 import type { ToolContext } from '../../src/tools/types';
 
-// A command that does not end by itself: it stands for a dev server.
-const FOREVER = 'node -e "setInterval(() => {}, 1000)"';
-const LINES = 'node -e "console.log(\'one\'); setTimeout(() => console.log(\'two\'), 400); setInterval(() => {}, 1000)"';
+// A command that does not end by itself: it stands for a dev server. It
+// ends after two minutes all the same, so that a run which was interrupted
+// leaves no process behind.
+const FOREVER = 'node -e "setTimeout(() => process.exit(0), 120000)"';
+const LINES =
+  'node -e "console.log(\'one\'); setTimeout(() => console.log(\'two\'), 400); setTimeout(() => process.exit(0), 120000)"';
 
 function makeContext(root: string, sessionId = 'chat-1', signal = new AbortController().signal): ToolContext {
   return { workspaceRoot: root, signal, logger: { info: () => undefined, error: () => undefined }, sessionId };
@@ -47,18 +50,27 @@ function alive(pid: number): boolean {
   }
 }
 
+// Every process the tests start: the end of a test makes sure that none of
+// them is left behind.
+const started: number[] = [];
+
 async function start(ctx: ToolContext, command = FOREVER): Promise<number> {
   const result = await tool('run_background').execute({ command }, ctx);
   expect(result.isError).toBe(false);
   const pid = Number(/pid (\d+)/.exec(result.content)?.[1]);
   expect(pid).toBeGreaterThan(0);
+  started.push(pid);
   return pid;
 }
 
 const output = (ctx: ToolContext, input: Record<string, unknown>) => tool('background_output').execute(input, ctx);
 
-afterEach(() => {
-  resetBackgroundProcesses();
+afterEach(async () => {
+  // The kill is waited for: a test that leaves its processes behind makes
+  // every next run slower, and a machine full of them stalls.
+  await resetBackgroundProcesses();
+  const pids = started.splice(0);
+  await vi.waitFor(() => expect(pids.filter(alive)).toEqual([]), { timeout: 8000 });
 });
 
 describe('background processes', () => {
@@ -69,6 +81,7 @@ describe('background processes', () => {
     expect(result.content).toContain('Started in the background: pid ');
     expect(result.content).toContain('background_stop(pid: ');
     const pid = Number(/pid (\d+)/.exec(result.content)?.[1]);
+    started.push(pid);
     expect(findProcess(pid)?.state).toBe('running');
     expect(alive(pid)).toBe(true);
   });
@@ -179,7 +192,7 @@ describe('background processes', () => {
     const root = await makeRoot();
     const mine = await start(makeContext(root, 'chat-1'));
     const other = await start(makeContext(root, 'chat-2'));
-    stopBackgroundSession('chat-1');
+    await stopBackgroundSession('chat-1');
     expect(findProcess(mine)).toBeUndefined();
     expect(findProcess(other)?.state).toBe('running');
     await vi.waitFor(() => expect(alive(mine)).toBe(false), { timeout: 10000 });

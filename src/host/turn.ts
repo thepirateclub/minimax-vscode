@@ -4,6 +4,7 @@ import type { MiniMaxController } from '../extension';
 import type { RuntimeSession } from './runtime';
 import type { UiSelection, QueuedMessage } from '../ui/protocol';
 import { afterTurn, enqueue, moveQueued, postQueue } from './queue';
+import { dropAskCards } from './asks';
 import { postFor, setState } from './channel';
 import { persist, startNewSession } from './sessions';
 import { stopNotice } from '../agent/stopReason';
@@ -178,6 +179,8 @@ export async function runTurn(host: MiniMaxController, runtime: RuntimeSession,
     }
   } finally {
     runtime.busy = false;
+    // A question nobody can answer anymore does not stay in the chat.
+    dropAskCards(host, runtime);
     runtime.history = agent.getHistory();
     // The anchor of the request, the chat can roll back to it.
     runtime.turns.push({

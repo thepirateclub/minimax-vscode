@@ -189,6 +189,12 @@ export async function ensureAgent(host: MiniMaxController, runtime: RuntimeSessi
       });
       host.approvalOwner.set(approval.id, runtime.id);
       postFor(host, runtime, { type: 'approval_request', approval });
+    },
+    onAsk: (ask) => {
+      // The card of the questions belongs to the chat of the turn, as the
+      // card of an approval does.
+      runtime.uiMessages.push({ id: ask.id, role: 'assistant', ask });
+      postFor(host, runtime, { type: 'ask_request', ask });
     }
   });
   agent.setHistory(runtime.history);

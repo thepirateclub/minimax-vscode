@@ -152,6 +152,9 @@ export function approvalTitle(name: string, input: Record<string, unknown>): str
   if (name === 'run_terminal') {
     return STRINGS.approveCommand;
   }
+  if (name === 'run_tool_script') {
+    return STRINGS.approveScript;
+  }
   if (name === 'run_background') {
     return STRINGS.approveBackground;
   }

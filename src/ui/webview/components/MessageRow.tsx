@@ -9,6 +9,7 @@ import { writeToClipboard } from '../clipboard';
 import { renderMarkdown } from '../markdown';
 import { STRINGS } from '../strings';
 import { ApprovalCard } from './ApprovalCard';
+import { AskCard } from './AskCard';
 import { ThinkingBlock } from './ThinkingBlock';
 import { ToolCard } from './ToolCard';
 
@@ -81,6 +82,7 @@ export const MessageRow = memo(function MessageRow({
   repeatedThinking,
   onApprove,
   onReject,
+  onAnswer,
   onOpenFile,
   onRetry,
   onRewind
@@ -97,6 +99,7 @@ export const MessageRow = memo(function MessageRow({
   repeatedThinking: boolean;
   onApprove: (id: string, allowForSession: boolean) => void;
   onReject: (id: string) => void;
+  onAnswer: (id: string, answers: string[]) => void;
   onOpenFile: (path: string, line?: number) => void;
   onRetry: (id: string) => void;
   onRewind: (id: string) => void;
@@ -107,7 +110,7 @@ export const MessageRow = memo(function MessageRow({
   // nothing.
   const isUser = message.role === 'user';
   const showRetry = isUser && canRetry;
-  const hasActions = !message.approval && message.elapsedMs !== undefined;
+  const hasActions = !message.approval && !message.ask && message.elapsedMs !== undefined;
   return (
     // The notice paints its own bar, the container of a message stays plain.
     <div
@@ -180,6 +183,9 @@ export const MessageRow = memo(function MessageRow({
           onApprove={(allowForSession) => onApprove(message.approval!.id, allowForSession)}
           onReject={() => onReject(message.approval!.id)}
         />
+      ) : null}
+      {message.ask ? (
+        <AskCard ask={message.ask} onAnswer={(answers) => onAnswer(message.ask!.id, answers)} />
       ) : null}
       {hasActions ? (
         <div className="message-actions">

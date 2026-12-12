@@ -2,6 +2,13 @@ import type { SessionState, ToolStateUpdate } from '../agent/state';
 import type { JsonSchema, Usage } from '../api/types';
 import type { Logger } from '../logger';
 
+// A question of the agent to the reader. The options are a hint, the
+// reader may always write an answer of his own.
+export interface AskQuestion {
+  question: string;
+  options?: string[];
+}
+
 export interface ToolContext {
   workspaceRoot: string;
   signal: AbortSignal;
@@ -14,6 +21,12 @@ export interface ToolContext {
   progress?: (line: string) => void;
   // The id of the session that runs the tool.
   sessionId?: string;
+  // Programmatic tool calling: a tool called by a script of
+  // run_tool_script, with the checks of a call of the model.
+  callTool?: (name: string, input: unknown) => Promise<ToolExecutionResult>;
+  // The questions of the agent to the reader. The answers come in the
+  // order of the questions, undefined when the turn was stopped.
+  ask?: (questions: AskQuestion[]) => Promise<string[] | undefined>;
 }
 
 // A file that the tool changed. The panel shows it in the list of the

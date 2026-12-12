@@ -18,6 +18,7 @@ function render(messages: UiMessage[], olderMessages = 0): string {
       showToolSteps: true,
       onApprove: () => undefined,
       onReject: () => undefined,
+      onAnswer: () => undefined,
       onOpenFile: () => undefined,
       onRetry: () => undefined,
       onRewind: () => undefined,

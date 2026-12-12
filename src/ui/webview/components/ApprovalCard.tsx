@@ -89,6 +89,9 @@ export function ApprovalCard({
           <span className="term-prompt">$ </span>
           {String(approval.input['command'] ?? '')}
         </pre>
+      ) : approval.name === 'run_tool_script' ? (
+        // The program reads like code, not like a json dump.
+        <pre className="tool-input approval-command">{String(approval.input['code'] ?? '')}</pre>
       ) : formatInput(approval.input).length > 0 ? (
         <pre className="tool-input">{formatInput(approval.input)}</pre>
       ) : null}
