@@ -49,7 +49,7 @@ describe('the reset of the weekly limit', () => {
     expect(quotaTitle(quota, now)).toBe(
       '5-hour window: 76% left\n' +
         'Week: 83% left, resets 1 Dec, 14:35 (in 6d 5h 35m)\n' +
-        'Off-peak discount for text models (-50%): ' + offer.note
+        'Off-peak discount for text models (' + offer.label + '): ' + offer.note
     );
   });
 });

@@ -153,6 +153,134 @@ describe('extension activation', () => {
     expect(ofType('user_message')).toHaveLength(1);
   });
 
+  it('takes the message out of the queue panel when it is sent right now', async () => {
+    await start(['HOLD', TEXT_SSE]);
+    send('first question');
+    await waitForState(() => {
+      expect(turnBodies()).toHaveLength(1);
+    });
+    send('second question');
+    await waitForState(() => {
+      expect(ofType('queue').at(-1)?.items.length).toBe(1);
+    });
+    const queued = ofType('queue').at(-1)!.items[0]!;
+    state.receive?.({ type: 'send_queued', id: queued.id });
+    // The message does not wait for the end of the turn in the panel: it
+    // left the queue the moment the reader sent it.
+    expect(ofType('queue').at(-1)?.items).toEqual([]);
+    await waitForState(() => {
+      expect(ofType('user_message').length).toBe(2);
+      expect(ofType('status').at(-1)?.state).toBe('idle');
+    });
+    // And it does not come back as sent.
+    expect(ofType('queue').at(-1)?.items).toEqual([]);
+    expect(turnBodies()).toHaveLength(2);
+  });
+
+  it('interrupts the agent like a new message: no stop, the request keeps the work and the note', async () => {
+    await start([TOOL_SSE, 'HOLD_TEXT', TEXT_SSE]);
+    await writeTurn();
+    await waitForState(() => {
+      expect(turnBodies()).toHaveLength(2);
+      expect(ofType('text_delta').some((message) => message.text.includes('edit the parser'))).toBe(true);
+    });
+    send('second question');
+    await waitForState(() => {
+      expect(ofType('queue').at(-1)?.items.length).toBe(1);
+    });
+    const queued = ofType('queue').at(-1)!.items[0]!;
+    state.receive?.({ type: 'send_queued', id: queued.id });
+    await waitForState(() => {
+      expect(ofType('user_message').length).toBe(2);
+      expect(ofType('status').at(-1)?.state).toBe('idle');
+    });
+    // Nothing tells the reader that the turn was stopped: the agent was
+    // simply interrupted.
+    expect(ofType('notice').map((message) => message.message)).not.toContain('The request was stopped.');
+    expect(ofType('queue').at(-1)?.items).toEqual([]);
+
+    const messages = JSON.parse(turnBodies().at(-1)!).messages as Array<{
+      role: string;
+      content: Array<Record<string, unknown>>;
+    }>;
+    // The request, the call of the tool, its result, the piece of the
+    // answer that came before the interruption, the new message.
+    expect(messages.map((message) => message.role)).toEqual(['user', 'assistant', 'user', 'assistant', 'user']);
+    expect(messages[0]!.content[0]).toMatchObject({ text: 'write the note' });
+    expect(messages[1]!.content[0]).toMatchObject({ type: 'tool_use', name: 'write_file' });
+    expect(messages[2]!.content[0]).toMatchObject({ type: 'tool_result', tool_use_id: 'toolu_1' });
+    expect(messages[3]!.content[0]).toMatchObject({ type: 'text', text: 'I am going to edit the parser' });
+    const request = JSON.stringify(messages[4]);
+    expect(request).toContain('second question');
+    // The note asks the model to compare its work with the message and to
+    // tell a change from an addition from an intervention.
+    expect(request).toContain('The user interrupted your work');
+    expect(request).toContain('A change of the current work');
+    expect(request).toContain('An addition to the current work');
+    expect(request).toContain('Report what you have done');
+    expect(request).toContain('waiting for their further instructions');
+  });
+
+  it('keeps the message out of the queue when the turn sent right now is stopped', async () => {
+    await start(['HOLD', 'HOLD']);
+    send('first question');
+    await waitForState(() => {
+      expect(turnBodies()).toHaveLength(1);
+    });
+    send('second question');
+    await waitForState(() => {
+      expect(ofType('queue').at(-1)?.items.length).toBe(1);
+    });
+    const queued = ofType('queue').at(-1)!.items[0]!;
+    state.receive?.({ type: 'send_queued', id: queued.id });
+    await waitForState(() => {
+      expect(turnBodies()).toHaveLength(2);
+    });
+    // The reader stops the turn of the message itself.
+    state.receive?.({ type: 'stop' });
+    await waitForState(() => {
+      expect(ofType('status').at(-1)?.state).toBe('idle');
+    });
+    // The message was sent, its turn began and was stopped: the request
+    // stays in the chat, it does not wait in the queue to be sent again.
+    expect(ofType('queue').at(-1)?.items).toEqual([]);
+    expect(ofType('user_message').length).toBe(2);
+    expect(turnBodies()).toHaveLength(2);
+  });
+
+  it('does not bring back to the queue the message whose turn the next one interrupted', async () => {
+    await start(['HOLD', 'HOLD', TEXT_SSE]);
+    send('first question');
+    await waitForState(() => {
+      expect(turnBodies()).toHaveLength(1);
+    });
+    send('second question');
+    await waitForState(() => {
+      expect(ofType('queue').at(-1)?.items.length).toBe(1);
+    });
+    const second = ofType('queue').at(-1)!.items[0]!;
+    state.receive?.({ type: 'send_queued', id: second.id });
+    await waitForState(() => {
+      expect(turnBodies()).toHaveLength(2);
+    });
+    // The third message goes right now as well and interrupts the second.
+    send('third question');
+    await waitForState(() => {
+      expect(ofType('queue').at(-1)?.items.length).toBe(1);
+    });
+    const third = ofType('queue').at(-1)!.items[0]!;
+    state.receive?.({ type: 'send_queued', id: third.id });
+    await waitForState(() => {
+      expect(ofType('user_message').length).toBe(3);
+      expect(ofType('status').at(-1)?.state).toBe('idle');
+    });
+    // The second message was sent, its turn was interrupted: it stays in
+    // the chat and does not wait in the queue to be sent a second time.
+    expect(ofType('queue').at(-1)?.items).toEqual([]);
+    expect(turnBodies()).toHaveLength(3);
+    expect(turnBodies()[2]).toContain('third question');
+  });
+
   it('keeps the queue on hold after a stop of the direct turn', async () => {
     await start(['HOLD', TEXT_SSE]);
     send('first question');

@@ -66,6 +66,12 @@ const STATE: UiState = {
       ]
     : [],
   olderMessages: params.get('retry') === '1' ? RETRY_MESSAGES.length - RETRY_PAGE : 0,
+  // The last messages of the input field, the arrows of the field walk
+  // through them.
+  inputHistory: [
+    { text: 'Read the parser and tell me what it does', mentions: [] },
+    { text: 'Then add the tests for it', mentions: [] }
+  ],
   // ?sections=1 shows the chat with the folding sections: the heads of the
   // sections have to stand on one grid. ?steps=1 shows the steps of the work:
   // the group of the actions ends at the thought of the model.

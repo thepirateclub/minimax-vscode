@@ -2,6 +2,7 @@ import type { ExtrasToExt, ExtrasToWeb } from './extrasProtocol';
 import type { GoalState, TodoItem } from '../agent/state';
 import type { EffortLevel } from '../api/types';
 import type { AgentMode, BaseUrlPreset, ModelInfo, StatusBarLimits } from '../config/models';
+import type { InputEntry } from './inputHistory';
 
 export type AgentState = 'idle' | 'thinking' | 'streaming' | 'tool' | 'error';
 
@@ -227,6 +228,8 @@ export interface UiState {
   // keeps them, the panel asks for them when the reader wants to see the
   // older part of the chat.
   olderMessages: number;
+  // The last messages of the input field, the oldest first.
+  inputHistory: InputEntry[];
 }
 
 export type ExtToWeb =
@@ -293,6 +296,8 @@ export type WebToExt =
   | ExtrasToExt
   | { type: 'ready' }
   | { type: 'send'; text: string; mentions: string[]; selections: UiSelection[] }
+  // The reader sent a message: it joins the history of the input field.
+  | { type: 'input_history'; text: string; mentions: string[] }
   // One message of the queue goes out now.
   | { type: 'send_queued'; id: string }
   // Every message of the queue goes out, the failed ones are tried again.
@@ -328,6 +333,9 @@ export type WebToExt =
   | { type: 'set_effort'; effort: EffortLevel }
   | { type: 'set_mode'; mode: AgentMode }
   | { type: 'set_thinking'; thinking: boolean }
+  // The limit the badge of the status bar shows: it follows the choice at
+  // once, without the Save button of the settings.
+  | { type: 'set_status_bar_limits'; limits: StatusBarLimits }
   | { type: 'pick_files'; requestId: string }
   // An image pasted into the field: the host saves it and answers with files.
   | { type: 'paste_image'; name: string; dataUrl: string }

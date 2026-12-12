@@ -79,6 +79,8 @@ export function ComposerInput(props: {
   onPaste?: (event: ClipboardEvent<HTMLDivElement>) => void;
   // The thumbnails of the pasted images whose chips are in the field.
   images?: PastedImage[];
+  // The words of the corner of the field while it walks the history.
+  historyPlace?: { place: number; total: number };
   onPickFiles: () => void;
   model: string;
   models: ModelInfo[];
@@ -104,7 +106,7 @@ export function ComposerInput(props: {
 }): ReactNode {
   const {
     suggestions, active, onPick, selections, onRemoveSelection, editorRef,
-    empty, goalMode, onInput, onKeyDown, onMouseDown, onPaste, images = [], onPickFiles,
+    empty, goalMode, onInput, onKeyDown, onMouseDown, onPaste, images = [], historyPlace, onPickFiles,
     model, models, mode, effort, thinking, voice, busy, queue, retryStatus,
     onSendQueued, onSendAllQueued, onRemoveQueued,
     onModel, onEffort, onMode, onThinking, onGoalMode,
@@ -193,6 +195,11 @@ export function ComposerInput(props: {
           </div>
         ) : null}
         <div className={'composer-input-wrap' + (goalMode ? ' goal-mode' : '')}>
+          {historyPlace ? (
+            <span className="composer-history" aria-live="polite">
+              {STRINGS.history} {historyPlace.place} {STRINGS.historyOf} {historyPlace.total}
+            </span>
+          ) : null}
           <div
             ref={editorRef}
             className={'composer-input' + (empty ? ' is-empty' : '')}

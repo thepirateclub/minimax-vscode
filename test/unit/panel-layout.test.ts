@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { Composer } from '../../src/ui/webview/components/Composer';
+import { ComposerInput } from '../../src/ui/webview/components/ComposerInput';
 import { Header } from '../../src/ui/webview/components/Header';
 import { UsageGraph } from '../../src/ui/webview/components/UsageGraph';
 import { MODELS } from '../../src/config/models';
@@ -26,6 +27,43 @@ function rule(selector: string): string {
 }
 
 const noop = (): void => undefined;
+
+// The block of the input without the logic of the composer: the markup of
+// the corner of the field.
+function renderInput(historyPlace?: { place: number; total: number }): string {
+  return renderToStaticMarkup(
+    createElement(ComposerInput, {
+      suggestions: [],
+      active: 0,
+      onPick: noop,
+      selections: [],
+      onRemoveSelection: noop,
+      editorRef: { current: null },
+      empty: true,
+      goalMode: false,
+      onInput: noop,
+      onKeyDown: noop,
+      onMouseDown: noop,
+      onPickFiles: noop,
+      model: 'MiniMax-M3',
+      models: [],
+      mode: 'code',
+      effort: 'high',
+      thinking: true,
+      voice: 'idle',
+      busy: false,
+      queue: [],
+      onModel: noop,
+      onEffort: noop,
+      onMode: noop,
+      onThinking: noop,
+      onGoalMode: noop,
+      onStop: noop,
+      onSubmit: noop,
+      historyPlace
+    } as never)
+  );
+}
 
 function renderComposer(
   busy: boolean,
@@ -100,6 +138,19 @@ describe('panel layout', () => {
 
   // The limits of the M Plan stand in the header: the 5-hour window and the
   // week, between the graph and the count of the tokens.
+  it('names the place of the walk through the history in the corner of the field', () => {
+    const withPlace = renderInput({ place: 2, total: 10 });
+    expect(withPlace).toContain('History 2 of 10');
+    // The label stands on the frame of the field, before its text.
+    expect(withPlace.indexOf('composer-history')).toBeLessThan(withPlace.indexOf('contenteditable'));
+    const label = rule('.composer-history');
+    expect(label).toContain('position: absolute');
+    expect(label).toContain('top: -8px');
+    expect(label).toContain('left: 10px');
+    // The draft is not a place of the history.
+    expect(renderInput()).not.toContain('composer-history');
+  });
+
   it('shows the limits as two bars with the share left', () => {
     const markup = renderHeader('0.1.0', { fiveHour: 72, weekly: 8 });
     expect(markup).toContain('quota-meter quota-ok');

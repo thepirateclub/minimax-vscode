@@ -59,11 +59,11 @@ export class StatusBarController {
       tool: '$(tools) MiniMax running tool',
       error: '$(error) MiniMax error'
     };
-    // The badge stays short: the share the setting names and the discount
-    // while it works. The resets and the rest of the numbers open on a
-    // click (minimax.showUsage).
+    // The badge stays short: the share the setting names. The resets, the
+    // rest of the numbers and the size of the discount open on a click
+    // (minimax.showUsage).
     const active = discounts(this.now()).filter((offer) => offer.active);
-    this.item.text = [labels[this.state], this.limitsText(), ...active.map((offer) => offer.label)]
+    this.item.text = [labels[this.state], this.limitsText()]
       .filter((part) => part.length > 0)
       .join(' ');
     // The badge turns green while a discount works: a request costs less.
@@ -78,7 +78,8 @@ export class StatusBarController {
     const five = this.quota?.remainingPercent;
     const week = this.quota?.weeklyRemainingPercent;
     if (this.limits === 'weekly') {
-      return week === undefined ? '' : '7d ' + week + '%';
+      // One limit in the badge looks the same whichever window it is.
+      return week === undefined ? '' : '(' + week + '%)';
     }
     if (this.limits === 'both') {
       const parts: string[] = [];

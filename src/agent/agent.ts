@@ -10,10 +10,8 @@ import type {
 } from '../api/types';
 import {
   addUsage,
-  forgetReadCalls,
-  MAX_IDENTICAL_CALLS,
-  previewOf,
-  signatureOf, progressCheck, todoCheck, noteCheck, isReadingCall } from './toolRunner';
+  progressCheck, todoCheck, noteCheck, isReadingCall } from './toolRunner';
+import { callTool } from './toolCall';
 import { streamWithRetry } from './retry';
 import { applyDelta, assistantMachine, deltasOf } from './assistant';
 import type { AssistantMessageState } from './assistant';
@@ -22,8 +20,6 @@ export { DEFAULT_MAX_RETRIES, retryDelay } from './retry';
 export { assistantMachine, applyDelta, deltasOf } from './assistant';
 export type { AssistantDelta, AssistantMessageState, DeltaKind } from './assistant';
 export type { AgentEvent, AgentOptions, AgentRunOptions, AgentRunResult } from './types';
-import type { ToolStateUpdate } from './state';
-import type { ChangedFile } from '../tools/types';
 
 // The answers in a row with a call of a tool in the text, then the turn ends.
 const MAX_LEAKS = 2;
@@ -43,6 +39,12 @@ export class Agent {
   // The state of the machine of the message of the assistant: the process
   // changes it by the result of the step.
   private assistantState: AssistantMessageState = assistantMachine.initial;
+  // The work of the turn so far: the request, the answers, the calls of the
+  // tools and their results. A turn that was interrupted keeps it, the next
+  // request has to know what the agent was doing.
+  private working: AnthropicMessage[] = [];
+  // The text of the answer that came before an interruption.
+  private partial = '';
 
   constructor(options: AgentOptions) {
     this.options = options;
@@ -50,6 +52,11 @@ export class Agent {
 
   abort(): void {
     this.controller.abort();
+  }
+
+  // What the turn has done by the moment it was interrupted.
+  getWorking(): AnthropicMessage[] {
+    return this.working;
   }
 
   async run(userText: string, history: AnthropicMessage[]): Promise<AgentRunResult> {
@@ -73,6 +80,9 @@ export class Agent {
       messages.push({ role: 'user', content: [{ type: 'text', text: userText }] });
     }
     const requestIndex = messages.length - 1;
+    // The work of the turn is kept from the start: a throw of the run
+    // leaves it whole for the next request.
+    this.working = messages;
     const identicalCalls = new Map<string, number>();
     // The actions of the turn, the check of the progress counts them.
     let actions = 0;
@@ -87,10 +97,19 @@ export class Agent {
     for (let iteration = 0; iteration < this.options.maxIterations; iteration++) {
       // A new turn of the model: the message of the assistant starts anew.
       this.assistantState = assistantMachine.initial;
+      this.partial = '';
       // The request carries the old long results of the tools as stubs, the
       // history of the run keeps them whole (src/api/clearResults.ts).
       const request = clearOldToolResults(messages);
-      const streamed = await streamWithRetry(this.options, this.controller, request, (event) => this.applyAssistant(event), this.route);
+      let streamed: Awaited<ReturnType<typeof streamWithRetry>>;
+      try {
+        streamed = await streamWithRetry(this.options, this.controller, request, (event) => this.applyAssistant(event), this.route);
+      } catch (error) {
+        // The turn was interrupted in the middle of the answer: what it
+        // said stays in the work, the next request sees it.
+        this.keepPartial();
+        throw error;
+      }
       const blocks = streamed.blocks;
       usage = addUsage(usage, streamed.usage);
       // The spend of every request goes to the host, the limits of the goal
@@ -136,7 +155,9 @@ export class Agent {
             end += 1;
           }
         }
-        const done = await Promise.all(toolUses.slice(index, end).map((use) => this.callTool(use, identicalCalls)));
+        const done = await Promise.all(
+          toolUses.slice(index, end).map((use) => callTool(this.options, this.controller.signal, use, identicalCalls))
+        );
         for (const one of done) {
           results.push(one.block);
           if (one.usage) {
@@ -175,203 +196,26 @@ export class Agent {
 
   // The process of the message of the assistant: the machine changes its
   // state by the result of the step, the events of the step go to the panel.
-  // One call of a tool: the checks, the approval, the run and its events.
-  private async callTool(
-    toolUse: Extract<AnthropicContentBlock, { type: 'tool_use' }>,
-    identicalCalls: Map<string, number>
-  ): Promise<{ block: AnthropicContentBlock; usage?: Usage }> {
-    const results: AnthropicContentBlock[] = [];
-    let extra: Usage | undefined;
-    const signature = signatureOf(toolUse.name, toolUse.input);
-    const seen = (identicalCalls.get(signature) ?? 0) + 1;
-    identicalCalls.set(signature, seen);
-
-    if (seen > MAX_IDENTICAL_CALLS) {
-      const message =
-        'The same tool call was repeated ' +
-        MAX_IDENTICAL_CALLS +
-        ' times with identical arguments. Change the approach instead of repeating it.';
-      // The refusal is a card of its own. The model sees the reason, the
-      // reader has to see it too, a silent refusal is a defect.
-      this.options.onEvent({
-        type: 'tool_start',
-        id: toolUse.id,
-        name: toolUse.name,
-        input: toolUse.input
-      });
-      this.options.onEvent({
-        type: 'tool_end',
-        id: toolUse.id,
-        name: toolUse.name,
-        content: message,
-        isError: true
-      });
-      results.push({
-        type: 'tool_result',
-        tool_use_id: toolUse.id,
-        content: message,
-        is_error: true
-      });
-      return { block: results[0]!, usage: extra };
+  // The text of the answer that reached the panel before the interruption
+  // stays in the work as a message of the assistant.
+  private keepPartial(): void {
+    const text = this.partial.trim();
+    this.partial = '';
+    if (text.length > 0) {
+      this.working.push({ role: 'assistant', content: [{ type: 'text', text }] });
     }
-
-    const entry = this.options.registry.get(toolUse.name);
-    if (!entry) {
-      const message = 'Unknown tool: ' + toolUse.name;
-      // The refusal is a card of its own, the reader sees the reason.
-      this.options.onEvent({
-        type: 'tool_start',
-        id: toolUse.id,
-        name: toolUse.name,
-        input: toolUse.input
-      });
-      this.options.onEvent({
-        type: 'tool_end',
-        id: toolUse.id,
-        name: toolUse.name,
-        content: message,
-        isError: true
-      });
-      results.push({
-        type: 'tool_result',
-        tool_use_id: toolUse.id,
-        content: message,
-        is_error: true
-      });
-      return { block: results[0]!, usage: extra };
-    }
-
-    // The model should not even see this tool in plan mode, but a tool
-    // call that slipped through is refused instead of executed.
-    if (!this.options.registry.isAllowed(entry, this.options.mode)) {
-      const message =
-        'This tool is disabled in plan mode. The user has to switch the agent to code mode first.';
-      this.options.onEvent({
-        type: 'tool_start',
-        id: toolUse.id,
-        name: toolUse.name,
-        input: toolUse.input
-      });
-      this.options.onEvent({
-        type: 'tool_end',
-        id: toolUse.id,
-        name: toolUse.name,
-        content: message,
-        isError: true
-      });
-      results.push({
-        type: 'tool_result',
-        tool_use_id: toolUse.id,
-        content: message,
-        is_error: true
-      });
-      return { block: results[0]!, usage: extra };
-    }
-
-    const decision = await this.options.approval.approve(entry, toolUse.input);
-    this.options.onEvent({
-      type: 'approval_resolved',
-      id: toolUse.id,
-      approved: decision.approved
-    });
-
-    if (!decision.approved) {
-      this.options.onEvent({
-        type: 'tool_start',
-        id: toolUse.id,
-        name: toolUse.name,
-        input: toolUse.input
-      });
-      this.options.onEvent({
-        type: 'tool_end',
-        id: toolUse.id,
-        name: toolUse.name,
-        content: 'Rejected by the user.',
-        isError: true
-      });
-      results.push({
-        type: 'tool_result',
-        tool_use_id: toolUse.id,
-        content: 'Rejected by the user.',
-        is_error: true
-      });
-      return { block: results[0]!, usage: extra };
-    }
-
-    this.options.onEvent({
-      type: 'tool_start',
-      id: toolUse.id,
-      name: toolUse.name,
-      input: toolUse.input
-    });
-
-    // The change of a file is taken before the write. After the write the
-    // file on disk is already the new one and the change is gone.
-    const diff = await previewOf(this.options.workspaceRoot, toolUse.name, toolUse.input);
-
-    let content: string;
-    let isError = false;
-    let state: ToolStateUpdate | undefined;
-    // The files the tool changed, the panel shows them with their
-    // status.
-    let changed: ChangedFile[] | undefined;
-    try {
-      const result = await entry.execute(toolUse.input, {
-        workspaceRoot: this.options.workspaceRoot,
-        signal: this.controller.signal,
-        logger: this.options.logger,
-        depth: this.options.depth,
-        sessionId: this.options.sessionId,
-        sessionState: this.options.sessionState,
-        progress: (line) =>
-          this.options.onEvent({ type: 'tool_progress', id: toolUse.id, line })
-      });
-      // The spend of the child belongs to the action of the parent, the
-      // column of the graph of the spend holds the sum. It is not added to
-      // the `usage` event of the parent: the host counts the budget of the
-      // goal from the `usage` events only, and the child sends its own
-      // `usage` events to the host, so the child would be counted twice
-      // against the budget of the goal.
-      if (result.usage) {
-        extra = result.usage;
-      }
-      content = result.content;
-      isError = result.isError === true;
-      state = result.state;
-      changed = result.changed;
-    } catch (error) {
-      content = error instanceof Error ? error.message : String(error);
-      isError = true;
-    }
-
-    this.options.onEvent({
-      type: 'tool_end',
-      id: toolUse.id,
-      name: toolUse.name,
-      content,
-      isError,
-      diff,
-      state,
-      changed
-    });
-    results.push({
-      type: 'tool_result',
-      tool_use_id: toolUse.id,
-      content,
-      is_error: isError
-    });
-    // The write worked, the world changed: the same read is a new read.
-    if (entry.sideEffect && !isError) {
-      forgetReadCalls(identicalCalls, this.options.registry);
-    }
-    return { block: results[0]!, usage: extra };
   }
 
   private applyAssistant(event: StreamEvent): void {
     for (const delta of deltasOf(event)) {
       const result = applyDelta(this.assistantState, delta);
       this.assistantState = result.state;
-      result.events.forEach((item) => this.options.onEvent(item));
+      result.events.forEach((item) => {
+        if (item.type === 'assistant_text') {
+          this.partial += item.text;
+        }
+        this.options.onEvent(item);
+      });
     }
   }
 

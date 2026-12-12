@@ -101,6 +101,51 @@ describe('extension activation', () => {
     expect(state.config.get('showToolSteps')).toBe(true);
     expect(state.config.get('speechLanguage')).toBe('ru');
     expect(state.config.get('microphone')).toBe('Mic 1');
+    expect(state.config.get('statusBarLimits')).toBe('weekly');
+  });
+
+  it('the badge of the status bar shows the limit saved in the settings after a reload', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'mm-ext-'));
+    state.config.set('root', root);
+    state.secrets.set('minimax.apiKey', 'test-key');
+    // The reader chose the week before the reload.
+    state.config.set('statusBarLimits', 'weekly');
+    await boot();
+    await waitForState(() => {
+      expect(state.statusBar?.text).toContain('(99%)');
+    });
+    // Not the 5-hour limit by default.
+    expect(state.statusBar?.text).not.toContain('(97%)');
+  });
+
+  it('the badge of the status bar follows the chosen limit at once', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'mm-ext-'));
+    state.config.set('root', root);
+    state.secrets.set('minimax.apiKey', 'test-key');
+    await boot();
+    // The numbers of the plan come from the server.
+    await waitForState(() => {
+      expect(state.statusBar?.text).toContain('(');
+    });
+    // The choice of the panel reaches the host without the Save button.
+    state.receive?.({ type: 'set_status_bar_limits', limits: 'weekly' });
+    await waitForState(() => {
+      // One limit in the badge looks like the 5-hour one: the share in
+      // brackets, whichever window it is (97 % of the hours, 99 % of the week).
+      expect(state.statusBar?.text).toContain('(99%)');
+    });
+    expect(state.config.get('statusBarLimits')).toBe('weekly');
+    expect(state.statusBar?.text).not.toContain('5h');
+    state.receive?.({ type: 'set_status_bar_limits', limits: 'both' });
+    await waitForState(() => {
+      expect(state.statusBar?.text).toContain('5h');
+    });
+    expect(state.statusBar?.text).toContain('7d');
+    // A value the settings do not know changes nothing.
+    state.receive?.({ type: 'set_status_bar_limits', limits: 'yearly' as never });
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(state.config.get('statusBarLimits')).toBe('both');
+    expect(state.statusBar?.text).toContain('5h');
   });
 
   it('adds the selection to the prompt sent to the model', async () => {

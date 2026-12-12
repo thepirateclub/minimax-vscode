@@ -34,6 +34,7 @@ import { SettingsTabs } from './components/settings/SettingsTabs';
 import { useExtras } from './useExtras';
 import { TaskList } from './components/TaskList';
 import { STRINGS } from './strings';
+import { pushEntry, type InputEntry } from '../inputHistory';
 
 interface VsCodeApi {
   postMessage(message: WebToExt): void;
@@ -63,11 +64,18 @@ const EMPTY_STATE: UiState = {
   version: '',
   todos: [],
   queue: [],
-  olderMessages: 0
+  olderMessages: 0,
+  inputHistory: []
 };
 
 export function App({ vscode }: { vscode: VsCodeApi }) {
   const [state, setState] = useState<UiState>(EMPTY_STATE);
+  // The history of the input field: the host sends it with every init, the
+  // panel keeps it while it is open.
+  const [inputHistory, setInputHistory] = useState<InputEntry[]>([]);
+  useEffect(() => {
+    setInputHistory(state.inputHistory);
+  }, [state.inputHistory]);
   const [messages, setMessages] = useState<UiMessage[]>([]);
   // How many messages of the chat wait in the host. The panel asks for
   // them when the reader wants to see the older part of the chat.
@@ -287,6 +295,11 @@ export function App({ vscode }: { vscode: VsCodeApi }) {
           insert={insert}
           restore={restore}
           onInsertHandled={() => setInsert(undefined)}
+          history={inputHistory}
+          onRemember={(entry) => {
+            setInputHistory((list) => pushEntry(list, entry));
+            vscode.postMessage({ type: 'input_history', text: entry.text, mentions: entry.mentions });
+          }}
           models={state.models}
           model={state.model}
           effort={state.effort}
@@ -361,6 +374,7 @@ export function App({ vscode }: { vscode: VsCodeApi }) {
                 onSave={(values) => vscode.postMessage({ type: 'save_settings', values })}
                 onSetApiKey={(key) => vscode.postMessage({ type: 'set_api_key', key })}
                 onClearApiKey={() => vscode.postMessage({ type: 'clear_api_key' })}
+                onSetLimits={(limits) => vscode.postMessage({ type: 'set_status_bar_limits', limits })}
               />
             }
             skills={extras.skills}

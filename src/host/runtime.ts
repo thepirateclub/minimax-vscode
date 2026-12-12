@@ -61,6 +61,12 @@ export interface RuntimeSession {
   // The reader pressed Send now on a message of the queue while a turn
   // ran: the turn stops and the queue does not go on hold.
   sendNow?: boolean;
+  // The message the reader sent right now while a turn ran: it left the
+  // queue panel at once and waits for the turn that interrupts the agent.
+  interrupt?: QueuedMessage;
+  // The next turn interrupts the agent: its request carries the hidden note
+  // about comparing the current work with the message of the reader.
+  interrupted?: boolean;
   // The reader stopped the turn or asked for a message of the queue now
   // while the turn was still getting ready: the request reached the turn
   // before this one, so this turn must not go out.

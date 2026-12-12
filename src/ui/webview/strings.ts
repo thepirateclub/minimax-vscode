@@ -5,6 +5,8 @@ export const STRINGS = {
   settingsTab: 'Settings',
   placeholder: 'Ask MiniMax to change your code. Type @ to attach a file.',
   send: 'Send',
+  history: 'History',
+  historyOf: 'of',
   stop: 'Stop',
   newChat: 'New chat',
   model: 'Model',

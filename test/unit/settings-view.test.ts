@@ -10,7 +10,8 @@ function markup(): string {
       settings: SETTINGS,
       onSave: () => undefined,
       onSetApiKey: () => undefined,
-      onClearApiKey: () => undefined
+      onClearApiKey: () => undefined,
+      onSetLimits: () => undefined
     })
   );
 }
@@ -32,5 +33,12 @@ describe('the settings of the panel', () => {
     const html = markup();
     expect(html).toContain('MiniMax');
     expect(html).toContain('api.minimax.io');
+  });
+
+  it('offers the three limits of the badge and keeps the chosen one', () => {
+    const html = markup();
+    expect(html).toContain('<option value="fiveHour" selected=""');
+    expect(html).toContain('<option value="weekly"');
+    expect(html).toContain('<option value="both"');
   });
 });

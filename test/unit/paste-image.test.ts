@@ -4,10 +4,62 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { readMentionedFiles } from '../../src/agent/mentions';
 import { decodePastedImage } from '../../src/host/pasteImage';
-import { ATTACHMENTS_DIR, pastedName, shownImages } from '../../src/ui/webview/components/pastedImages';
+import { ATTACHMENTS_DIR, insertPlainText, pastedName, shownImages } from '../../src/ui/webview/components/pastedImages';
 
 // A pasted image stood inside the text of the field. Now it is a file of
 // .minimax/agent/attachments/, a chip in the field and a thumbnail over it.
+// The text of the clipboard goes into the field as plain text. The browser
+// inserts it itself; where it refuses, the caret takes a text node.
+describe('the text of a paste', () => {
+  const caret = (inside: boolean) => {
+    const calls: string[] = [];
+    const range = {
+      commonAncestorContainer: {},
+      deleteContents: () => calls.push('delete'),
+      insertNode: (node: { text: string }) => calls.push('insert ' + node.text),
+      setStartAfter: () => calls.push('startAfter'),
+      collapse: () => calls.push('collapse')
+    };
+    const selection = {
+      rangeCount: 1,
+      getRangeAt: () => range,
+      removeAllRanges: () => calls.push('remove'),
+      addRange: () => calls.push('add')
+    };
+    const field = { focus: () => calls.push('focus'), contains: () => inside };
+    return { calls, field, view: { getSelection: () => selection } };
+  };
+
+  it('lets the browser insert the text', () => {
+    const { calls, field } = caret(true);
+    const commands: string[] = [];
+    const doc = {
+      execCommand: (command: string, _ui: boolean, text: string) => {
+        commands.push(command + ':' + text);
+        return true;
+      },
+      createTextNode: (text: string) => ({ text })
+    };
+    expect(insertPlainText(field as never, 'two\nlines', doc as never, { getSelection: () => null } as never)).toBe(true);
+    expect(commands).toEqual(['insertText:two\nlines']);
+    expect(calls).toEqual(['focus']);
+  });
+
+  it('puts the text at the caret when the browser refuses the command', () => {
+    const { calls, field, view } = caret(true);
+    const doc = { execCommand: () => false, createTextNode: (text: string) => ({ text }) };
+    expect(insertPlainText(field as never, 'two\nlines', doc as never, view as never)).toBe(true);
+    expect(calls).toEqual(['focus', 'delete', 'insert two\nlines', 'startAfter', 'collapse', 'remove', 'add']);
+  });
+
+  it('leaves the text alone when the caret is outside of the field', () => {
+    const { calls, field, view } = caret(false);
+    const doc = { execCommand: () => false, createTextNode: (text: string) => ({ text }) };
+    expect(insertPlainText(field as never, 'text', doc as never, view as never)).toBe(false);
+    expect(calls).toEqual(['focus']);
+  });
+});
+
 describe('a pasted image', () => {
   it('gets a name of the moment and a counter', () => {
     const at = new Date(Date.UTC(2026, 10, 25, 17, 3, 9));

@@ -11,9 +11,12 @@ import { sendQueued, sendAllQueued, removeQueued } from './queue';
 import { dropApprovalCard, dropApprovalCards, agentsByPriority } from './approvals';
 import { alwaysConfirms, ruleFor } from '../ui/approvalScope';
 import { persist, loadOlder, selectSession, deleteSession, startNewSession } from './sessions';
-import { handleSend, retryTurn, rewindTo } from './turn';
+import { handleSend } from './turn';
+import { rememberInput } from './inputHistory';
+import { retryTurn, rewindTo } from './rewind';
 import { dismissSummary, postSummary, openFile, sendSuggestions } from './workspace';
-import { updateSetting, pickFiles, postSettings, saveSettings, storeApiKey, clearApiKey } from './settings';
+import { updateSetting, pickFiles, postSettings, saveSettings, storeApiKey, clearApiKey, applySettings } from './settings';
+import { isStatusBarLimits } from '../config/models';
 import { undoLastChange } from './commands';
 import { savePastedImage } from './pasteImage';
 
@@ -51,6 +54,10 @@ export async function handleWebviewMessage(host: MiniMaxController, message: Web
   }
   if (message.type === 'send') {
     await handleSend(host, message.text, message.mentions, message.selections);
+    return;
+  }
+  if (message.type === 'input_history') {
+    await rememberInput(host, { text: message.text, mentions: message.mentions });
     return;
   }
   if (message.type === 'send_queued') {
@@ -91,6 +98,9 @@ export async function handleWebviewMessage(host: MiniMaxController, message: Web
   }
   if (message.type === 'stop') {
     const runtime = host.activeSession();
+    // The click of the Stop button reached the host. Its absence in the log
+    // tells that the panel itself did not react to the click.
+    host.logger.info('stop requested: busy=' + Boolean(runtime?.busy) + ', agent=' + Boolean(runtime?.agent));
     if (runtime?.busy) {
       // The turn may still be getting ready: the flag stops it before its
       // first request. The queue stays on hold until the reader asks for
@@ -271,6 +281,17 @@ export async function handleWebviewMessage(host: MiniMaxController, message: Web
   }
   if (message.type === 'set_thinking') {
     await updateSetting(host, 'thinking', message.thinking);
+    return;
+  }
+  if (message.type === 'set_status_bar_limits') {
+    // A value the settings do not know stays out of them.
+    if (!isStatusBarLimits(message.limits)) {
+      return;
+    }
+    await updateSetting(host, 'statusBarLimits', message.limits);
+    // The badge draws itself from the setting: it has to be told now, the
+    // listener of the configuration speaks a moment later.
+    applySettings(host);
     return;
   }
   if (message.type === 'pick_files') {

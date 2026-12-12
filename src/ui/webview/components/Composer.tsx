@@ -9,44 +9,32 @@ import type {
   VoiceState,
   QueuedMessage,
 } from '../../protocol';
-import { dictationPiece } from '../dictation';
-import { splitRestore } from '../restoreInput';
+import { entryAt, historyPlace, recallDown, recallUp, walksHistory, type InputEntry, type Recall } from '../../inputHistory';
 import { ComposerInput } from './ComposerInput';
 import { usePastedImages } from './pastedImages';
 import { matchSkills, skillSuggestion, slashPrefix, typedSkill, type UiSkill } from '../../skillMentions';
 import {
-  createMentionChip,
   insertLineBreak,
   insertMention,
   insertSkillChip,
   removeSlashTrigger,
-  placeCaretAtEnd,
   readContent,
   removeTrigger,
   triggerPrefix,
   visibleBeforeCaret,
   type EditorContent,
 } from './composerField';
+import {
+  fillField,
+  useDictationRequest,
+  useInsertRequest,
+  useRestoreRequest,
+  type DictationRequest,
+  type InsertRequest,
+  type RestoreRequest
+} from './composerRequests';
 
-export interface InsertRequest {
-  paths: string[];
-  token: number;
-}
-
-// The text the microphone has heard, it goes after the draft of the field.
-export interface DictationRequest {
-  text: string;
-  // A live text is replaced by the next one, a final text stays in the field.
-  final: boolean;
-  token: number;
-}
-
-// The request that the rollback of the chat puts back into the input.
-export interface RestoreRequest {
-  text: string;
-  mentions: string[];
-  token: number;
-}
+export type { DictationRequest, InsertRequest, RestoreRequest };
 
 export function Composer({
   busy,
@@ -84,7 +72,9 @@ export function Composer({
   onSendAllQueued,
   onRemoveQueued,
   skills = [],
-  onPasteImage
+  onPasteImage,
+  history = [],
+  onRemember
 }: {
   busy: boolean;
   selections: UiSelection[];
@@ -127,6 +117,10 @@ export function Composer({
   skills?: UiSkill[];
   // A pasted image goes to the host, it saves the file and answers with the path.
   onPasteImage?: (name: string, dataUrl: string) => void;
+  // The last messages of the reader, the oldest first.
+  history?: InputEntry[];
+  // A sent message joins the history of the field.
+  onRemember?: (entry: InputEntry) => void;
 }) {
   const [active, setActive] = useState(0);
   const pasted = usePastedImages(onPasteImage);
@@ -136,6 +130,17 @@ export function Composer({
   const [empty, setEmpty] = useState(true);
   const editorRef = useRef<HTMLDivElement>(null);
   const lastReset = useRef(resetToken);
+  // The place of the walk through the history of the field.
+  const recall = useRef<Recall>({ steps: 0 });
+  // The words for the corner of the field: "History 2 of 10".
+  const [place, setPlace] = useState<{ place: number; total: number } | undefined>(undefined);
+
+  // The walk ends on an edit, on a click and on any other key: the text
+  // that the arrows brought stays in the field.
+  const leaveWalk = (): void => {
+    recall.current = { steps: 0 };
+    setPlace(undefined);
+  };
 
   useEffect(() => {
     editorRef.current?.focus();
@@ -150,91 +155,32 @@ export function Composer({
       return;
     }
     lastReset.current = resetToken;
+    leaveWalk();
     const root = editorRef.current;
     if (root) {
       root.textContent = '';
       setEmpty(true);
+      // The message went out: its files go with it, the pictures above
+      // the field go away too.
+      pasted.track([]);
       onContentChange?.({ text: '', mentions: [] });
     }
   }, [resetToken]);
 
-  useEffect(() => {
-    if (!insert) {
-      return;
-    }
-    const root = editorRef.current;
-    if (!root) {
-      return;
-    }
-    for (const path of insert.paths) {
-      insertMention(root, path);
-    }
-    onInsertHandled();
-    root.focus();
+  // What the host puts into the field: the picked paths, the request that
+  // came back and the speech.
+  useInsertRequest(editorRef, insert, onInsertHandled, () => {
+    leaveWalk();
     report();
-  }, [insert?.token]);
-
-  // The rollback of the chat puts the request back into the input field.
-  // A draft that is already there stays, the request comes after it.
-  useEffect(() => {
-    if (!restore) {
-      return;
-    }
-    const root = editorRef.current;
-    if (!root) {
-      return;
-    }
-    for (const segment of splitRestore(restore.text, restore.mentions)) {
-      if (segment.kind === 'mention') {
-        root.appendChild(createMentionChip(segment.value));
-        root.appendChild(document.createTextNode(' '));
-        continue;
-      }
-      root.appendChild(document.createTextNode(segment.value));
-    }
-    root.focus();
-    placeCaretAtEnd(root);
+  });
+  useRestoreRequest(editorRef, restore, () => {
+    leaveWalk();
     report();
-  }, [restore?.token]);
-
-  // The speech lives in one span after the draft: a live update replaces it,
-  // the final text turns it into plain text. The span cannot be edited, the
-  // typing of the reader goes around it.
-  useEffect(() => {
-    if (!dictation) {
-      return;
-    }
-    const root = editorRef.current;
-    if (!root) {
-      return;
-    }
-    let live = root.querySelector<HTMLElement>('.dictation-live');
-    if (!live) {
-      live = document.createElement('span');
-      live.className = 'dictation-live';
-      live.contentEditable = 'false';
-      // The space before the speech is chosen once, against the draft.
-      live.dataset['spacer'] = dictationPiece(readContent(root).text, 'x').startsWith(' ')
-        ? ' '
-        : '';
-      root.appendChild(live);
-    }
-    const spoken = dictation.text.trim();
-    const shown = spoken.length > 0 ? (live.dataset['spacer'] ?? '') + spoken : '';
-    if (!dictation.final) {
-      live.textContent = shown;
-      report();
-      return;
-    }
-    if (shown.length > 0) {
-      live.replaceWith(document.createTextNode(shown));
-    } else {
-      live.remove();
-    }
-    root.focus();
-    placeCaretAtEnd(root);
+  });
+  useDictationRequest(editorRef, dictation, () => {
+    leaveWalk();
     report();
-  }, [dictation?.token]);
+  });
 
   const report = (makeChip = true): void => {
     const root = editorRef.current;
@@ -267,6 +213,35 @@ export function Composer({
     onSuggest(triggerPrefix(before));
   };
 
+  // The arrows walk through the last messages of the reader like in a
+  // terminal: Up goes to the older one, Down comes back to the newer one
+  // and to the draft at the end. The walk starts from an empty field and
+  // goes on with both arrows while the field holds what it brought; a text
+  // of the reader stays in the field and the arrows move the caret in it
+  // (walksHistory).
+  const walk = (key: string): boolean => {
+    const root = editorRef.current;
+    if (!root || history.length === 0) {
+      return false;
+    }
+    const content = readContent(root);
+    if (!walksHistory(key, content.text, recall.current.steps > 0)) {
+      return false;
+    }
+    const next =
+      key === 'ArrowUp' ? recallUp(history, recall.current, content) : recallDown(recall.current);
+    if (next.steps !== recall.current.steps) {
+      recall.current = next;
+      setPlace(historyPlace(history, next));
+      const entry = entryAt(history, next);
+      if (entry) {
+        fillField(root, entry.text, entry.mentions);
+        report();
+      }
+    }
+    return true;
+  };
+
   const pick = (item: UiSuggestion): void => {
     const root = editorRef.current;
     if (!root) {
@@ -297,9 +272,18 @@ export function Composer({
     // A running turn does not hold the requests: the message waits in the
     // queue of the chat, a command of the panel goes through right away.
     onSend(content.text.trim(), content.mentions, selections);
+    onRemember?.({ text: content.text.trim(), mentions: content.mentions });
+    leaveWalk();
   };
 
   const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>): void => {
+    // Ctrl+Enter (Cmd+Enter on macOS) sends the message at once, whatever
+    // the list of the suggestions says.
+    if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
+      event.preventDefault();
+      submit();
+      return;
+    }
     // Escape leaves the field of the goal, the draft stays.
     if (goalMode && shown.length === 0 && event.key === 'Escape') {
       event.preventDefault();
@@ -307,6 +291,7 @@ export function Composer({
       return;
     }
     if (shown.length > 0) {
+      leaveWalk();
       if (event.key === 'ArrowDown') {
         event.preventDefault();
         setActive((value) => (value + 1) % shown.length);
@@ -333,6 +318,13 @@ export function Composer({
         return;
       }
     }
+    if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
+      if (walk(event.key)) {
+        event.preventDefault();
+      }
+      return;
+    }
+    leaveWalk();
     if (event.key === 'Enter' && event.shiftKey) {
       event.preventDefault();
       insertLineBreak();
@@ -346,6 +338,7 @@ export function Composer({
   };
 
   const handleMouseDown = (event: MouseEvent<HTMLDivElement>): void => {
+    leaveWalk();
     const target = event.target as HTMLElement;
     if (!target.classList.contains('mention-remove')) {
       return;
@@ -368,9 +361,13 @@ export function Composer({
       editorRef={editorRef}
       empty={empty}
       goalMode={goalMode}
-      onInput={() => report()}
+      onInput={() => {
+        leaveWalk();
+        report();
+      }}
       onPaste={pasted.onPaste(() => report())}
       images={pasted.images}
+      historyPlace={place}
       onKeyDown={handleKeyDown}
       onMouseDown={handleMouseDown}
       onPickFiles={onPickFiles}

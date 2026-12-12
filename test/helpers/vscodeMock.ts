@@ -7,6 +7,7 @@ export const state = {
   workspaceConfig: new Map<string, unknown>(),
   secrets: new Map<string, string>(),
   globalState: new Map<string, unknown>(),
+  workspaceState: new Map<string, unknown>(),
   posted: [] as ExtToWeb[],
   receive: undefined as undefined | ((message: WebToExt) => void),
   fetched: [] as string[],

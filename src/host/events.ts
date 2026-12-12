@@ -246,11 +246,15 @@ export function handleAgentEvent(host: MiniMaxController, runtime: RuntimeSessio
     if (isAbortMessage(event.message)) {
       // The user stopped the turn, it is not a failure of the server.
       runtime.turnStopped = true;
-      postFor(host, runtime, {
-        type: 'notice',
-        message: 'The request was stopped.',
-        kind: 'info'
-      });
+      // A message of the reader interrupted the turn: the agent was simply
+      // interrupted, the chat does not say that it was stopped.
+      if (!runtime.sendNow) {
+        postFor(host, runtime, {
+          type: 'notice',
+          message: 'The request was stopped.',
+          kind: 'info'
+        });
+      }
       markStepTime(host, runtime);
       setState(host, 'idle', runtime);
       // The turn is over, the time of the turn is not running anymore.

@@ -68,12 +68,14 @@ export function SettingsView({
   settings,
   onSave,
   onSetApiKey,
-  onClearApiKey
+  onClearApiKey,
+  onSetLimits
 }: {
   settings: UiSettings;
   onSave: (values: UiSettingsValues) => void;
   onSetApiKey: (key: string) => void;
   onClearApiKey: () => void;
+  onSetLimits: (limits: StatusBarLimits) => void;
 }) {
   const [values, setValues] = useState<UiSettingsValues>(() => toValues(settings));
   const [apiKey, setApiKey] = useState('');
@@ -211,7 +213,13 @@ export function SettingsView({
         <Field label={STRINGS.statusBarLimits} hint={STRINGS.statusBarLimitsHint}>
           <select
             value={values.statusBarLimits}
-            onChange={(event) => patch({ statusBarLimits: event.target.value as StatusBarLimits })}
+            onChange={(event) => {
+              const limits = event.target.value as StatusBarLimits;
+              setValues((previous) => ({ ...previous, statusBarLimits: limits }));
+              // The badge follows the choice at once, the Save button is
+              // not needed for it.
+              onSetLimits(limits);
+            }}
           >
             <option value="fiveHour">{STRINGS.statusBarLimitsFiveHour}</option>
             <option value="weekly">{STRINGS.statusBarLimitsWeekly}</option>

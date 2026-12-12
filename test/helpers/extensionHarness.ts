@@ -69,6 +69,14 @@ export const TEXT_SSE = [
   'event: message_stop\ndata: {"type":"message_stop"}\n\n'
 ].join('');
 
+// An answer that started and then waits for the test: the text that came
+// before the stop is what the agent was doing at that moment.
+export const PARTIAL_SSE = [
+  'event: message_start\ndata: {"type":"message_start","message":{"usage":{"input_tokens":11}}}\n\n',
+  'event: content_block_start\ndata: {"type":"content_block_start","index":0,"content_block":{"type":"text","text":""}}\n\n',
+  'event: content_block_delta\ndata: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"I am going to edit the parser"}}\n\n'
+].join('');
+
 export const TOOL_SSE = [
   'event: content_block_start\ndata: {"type":"content_block_start","index":0,"content_block":{"type":"tool_use","id":"toolu_1","name":"write_file","input":{}}}\n\n',
   'event: content_block_delta\ndata: {"type":"content_block_delta","index":0,"delta":{"type":"input_json_delta","partial_json":"{\\\"path\\\":\\\"note.txt\\\",\\\"content\\\":\\\"written by the agent\\\"}"}}\n\n',
@@ -173,6 +181,16 @@ export function makeContext(): ExtensionContext {
         state.globalState.set(key, value);
         return Promise.resolve();
       }
+    },
+    workspaceState: {
+      get: (key: string, fallback?: unknown) => state.workspaceState.get(key) ?? fallback,
+      update: (key: string, value: unknown) => {
+        if (state.failState) {
+          throw new Error('the state of the host is full');
+        }
+        state.workspaceState.set(key, value);
+        return Promise.resolve();
+      }
     }
   } as unknown as ExtensionContext;
 }
@@ -231,6 +249,23 @@ export function stubFetch(queue: string[], log: FetchLog): void {
         });
       }
       const payload = queue.shift() ?? TEXT_SSE;
+      if (payload === 'HOLD_TEXT') {
+        // The answer began and waits for the test. The stop of the turn
+        // breaks the stream, as the real one does.
+        const encoder = new TextEncoder();
+        const body = new ReadableStream<Uint8Array>({
+          start(controller) {
+            controller.enqueue(encoder.encode(PARTIAL_SSE));
+            init?.signal?.addEventListener('abort', () =>
+              controller.error(new DOMException('aborted', 'AbortError'))
+            );
+          }
+        });
+        return new Response(body, {
+          status: 200,
+          headers: { 'content-type': 'text/event-stream' }
+        });
+      }
       if (payload === 'HOLD') {
         // The turn of the model waits for the test.
         // The stop of the turn aborts the request, as the real fetch does.

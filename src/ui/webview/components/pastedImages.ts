@@ -35,6 +35,38 @@ export function shownImages(mentions: readonly string[], sources: Readonly<Recor
     .map((path) => ({ path, src: sources[path]! }));
 }
 
+// The text of the clipboard goes into the field as plain text. The browser
+// inserts it itself and keeps the paste in the history of the undo. Where
+// the browser refuses the command, the caret takes a text node: the line
+// breaks stay in it, the field keeps them (white-space: pre-wrap).
+export function insertPlainText(
+  field: { focus(): void; contains(node: Node): boolean },
+  text: string,
+  doc: Pick<Document, 'execCommand' | 'createTextNode'> = document,
+  view: Pick<Window, 'getSelection'> = window
+): boolean {
+  field.focus();
+  if (typeof doc.execCommand === 'function' && doc.execCommand('insertText', false, text)) {
+    return true;
+  }
+  const selection = view.getSelection();
+  if (!selection || selection.rangeCount === 0) {
+    return false;
+  }
+  const range = selection.getRangeAt(0);
+  if (!field.contains(range.commonAncestorContainer)) {
+    return false;
+  }
+  range.deleteContents();
+  const node = doc.createTextNode(text);
+  range.insertNode(node);
+  range.setStartAfter(node);
+  range.collapse(true);
+  selection.removeAllRanges();
+  selection.addRange(range);
+  return true;
+}
+
 function readDataUrl(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -52,8 +84,8 @@ export function usePastedImages(onPasteImage: ((name: string, dataUrl: string) =
   // text, without the markup of the page it came from.
   const onPaste = (after: () => void) => (event: ClipboardEvent<HTMLDivElement>): void => {
     const files = Array.from(event.clipboardData.files).filter((file) => EXTENSIONS[file.type]);
-    event.preventDefault();
     if (files.length > 0 && onPasteImage) {
+      event.preventDefault();
       const at = new Date();
       files.forEach((file, index) => {
         const name = pastedName(file.type, at, index);
@@ -69,9 +101,12 @@ export function usePastedImages(onPasteImage: ((name: string, dataUrl: string) =
     }
     const text = event.clipboardData.getData('text/plain');
     if (text) {
-      document.execCommand('insertText', false, text);
+      event.preventDefault();
+      insertPlainText(event.currentTarget, text);
       after();
     }
+    // A clipboard without a plain text is left to the browser: Ctrl+V
+    // works as it does everywhere.
   };
 
   return { onPaste, track: setMentions, images: shownImages(mentions, sources) };

@@ -3,7 +3,6 @@ import type { Notes } from './notes/sqlite';
 import { createMcpState, stopMcp } from './host/mcp';
 import { restartMcpIfWarm } from './host/warmup';
 import { discoverSkills } from './skills/skills';
-import { toUiQuota } from './ui/quotaMeter';
 import { isAbsolute } from 'node:path';
 import { HttpSpeechClient } from './api/speech';
 import { getSettings, onSettingsChanged } from './config/settings';
@@ -12,7 +11,7 @@ import { currentRoot } from './host/folders';
 import { createLogger } from './logger';
 import { ProjectSearch } from './search/project';
 import { createBackupStore } from './storage/fileBackups';
-import { projectLabel, SessionStore } from './storage/sessions';
+import { SessionStore } from './storage/sessions';
 import { UsageLedger } from './storage/usage';
 import { editorDiagnostics } from './host/diagnostics';
 import { createAllTools } from './tools/all';
@@ -26,8 +25,8 @@ import { VoiceController } from './voice/controller';
 import { Recorder } from './voice/recorder';
 import { StatusBarController } from './ui/statusbar';
 import type { RuntimeSession } from './host/runtime';
-import { usageTotal } from './host/channel';
-import { persist, startNewSession, restoreSession, panelHistory } from './host/sessions';
+import { persist, startNewSession, restoreSession } from './host/sessions';
+import { buildInitState } from './host/initState';
 import { spawnTask } from './host/child';
 import { handlePanelMessage } from './host/messages';
 import type { Logger } from './logger';
@@ -39,7 +38,7 @@ import { registerEditorActions } from './host/editorActions';
 import { exportChat } from './host/exportChat';
 import type { AgentState } from './ui/protocol';
 import { getApiKey } from './config/secrets';
-import { resolveBaseUrl, MODELS } from './config/models';
+import { resolveBaseUrl } from './config/models';
 import * as vscode from 'vscode';
 
 export class MiniMaxController {
@@ -323,56 +322,8 @@ export class MiniMaxController {
     }
   }
   async sendInit(reset = false): Promise<void> {
-    const settings = getSettings();
     const key = await getApiKey(this.context.secrets);
-    const runtime = this.activeSession();
-    // The history goes to the panel in parts: the panel holds the last part
-    // of it, the older part waits for the request of the reader.
-    const history = panelHistory(this, runtime, reset);
-    this.panel.post({
-      type: 'init',
-      state: {
-        sessions: this.store.summaryList(),
-        activeSessionId: this.activeSessionId,
-        // The project of the panel: the list of the chats belongs to it.
-        workspaceRoot: this.workspaceRoot(),
-        workspaceLabel: projectLabel(this.workspaceRoot()),
-        messages: history.messages,
-        // How many messages of the chat wait in the host.
-        olderMessages: history.olderMessages,
-        model: settings.model,
-        models: MODELS,
-        effort: settings.effort,
-        mode: settings.mode,
-        thinking: settings.thinking,
-        state: this.agentState,
-        tokens: usageTotal(this, runtime),
-        usage: runtime ? [...runtime.usage] : [],
-        todos: runtime ? [...runtime.todos] : [],
-        goal: runtime?.goal,
-        // The queue of the chat survives the reload of the panel.
-        queue: runtime
-          ? runtime.queue.map((item) => ({
-              id: item.id,
-              text: item.text,
-              state: item.state,
-              error: item.error
-            }))
-          : [],
-        ...(this.quota ? { quota: toUiQuota(this.quota) } : {}),
-        hasApiKey: Boolean(key),
-        theme: themeKind(),
-        fontSize: settings.fontSize,
-        collapseTools: settings.collapseTools,
-        collapseCode: settings.collapseCode,
-        showToolSteps: settings.showToolSteps,
-        // The summary of the files lives in the panel only, the host
-        // sends it again after the next action.
-        summary: [],
-        // The version comes from the manifest, the webview does not know it.
-        version: this.context.extension?.packageJSON?.version ?? ''
-      }
-    });
+    this.panel.post({ type: 'init', state: await buildInitState(this, Boolean(key), reset) });
   }
 
   // The address of the API can be wrong in the settings of the user, the
@@ -386,6 +337,9 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
   context.subscriptions.push(channel);
   controller = new MiniMaxController(context, channel);
   controller.register(context);
+  // The limit the reader chose is already in the settings: the badge shows
+  // it from the first frame, not the 5-hour one by default.
+  controller.statusBar.setLimits(getSettings().statusBarLimits);
   restoreSession(controller);
   // The badge of the quota needs the start; the index and the servers wait
   // for the panel or the first turn (src/host/warmup.ts).

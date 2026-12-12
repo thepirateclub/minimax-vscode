@@ -30,20 +30,17 @@ export function QuotaMeter({ quota }: { quota: UiQuota | undefined }) {
   const offers = discounts(now);
   // The tooltip of the limits already names every discount and its state.
   const title = quotaTitle(quota, now);
-  // The block gets a green frame while a discount works, the mark of the
-  // discount stays quiet while it waits for its hours.
-  const active = offers.some((offer) => offer.active);
+  // The discount is one small tag beside the bars: green while it works,
+  // quiet while it waits for its hours.
   return (
     <span className="quota" title={title} aria-label={title}>
-      <span className={'quota-limits' + (active ? ' quota-discounted' : '')}>
-        {quota.fiveHour !== undefined ? <Meter label="5h" percent={quota.fiveHour} /> : null}
-        {quota.weekly !== undefined ? <Meter label="7d" percent={quota.weekly} /> : null}
-        {offers.map((offer) => (
-          <span key={offer.id} className={'quota-discount' + (offer.active ? ' quota-discount-active' : '')}>
-            {offer.label}
-          </span>
-        ))}
-      </span>
+      {quota.fiveHour !== undefined ? <Meter label="5h" percent={quota.fiveHour} /> : null}
+      {quota.weekly !== undefined ? <Meter label="7d" percent={quota.weekly} /> : null}
+      {offers.map((offer) => (
+        <span key={offer.id} className={'quota-discount' + (offer.active ? ' quota-discount-active' : '')}>
+          {offer.label}
+        </span>
+      ))}
     </span>
   );
 }

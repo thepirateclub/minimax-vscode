@@ -49,7 +49,7 @@ describe('the badge of the status bar', () => {
     bar.setQuota({ remainingPercent: 76, weeklyRemainingPercent: 85 } as never);
     expect(item.text).toBe('$(sparkle) MiniMax (76%)');
     bar.setLimits('weekly');
-    expect(item.text).toBe('$(sparkle) MiniMax 7d 85%');
+    expect(item.text).toBe('$(sparkle) MiniMax (85%)');
     bar.setLimits('both');
     expect(item.text).toBe('$(sparkle) MiniMax 5h 76% · 7d 85%');
     bar.setLimits('fiveHour');
@@ -68,14 +68,14 @@ describe('the badge of the status bar', () => {
     bar.dispose();
   });
 
-  it('marks the discount and turns green while it works', () => {
+  it('turns green while the discount works and keeps the badge short', () => {
     vi.useFakeTimers();
     const bar = new StatusBarController(() => NIGHT);
     bar.setQuota({ remainingPercent: 76, weeklyRemainingPercent: 85 } as never);
     bar.setLimits('both');
-    expect(item.text).toBe('$(sparkle) MiniMax 5h 76% · 7d 85% -50%');
+    expect(item.text).toBe('$(sparkle) MiniMax 5h 76% · 7d 85%');
     expect((item.color as { id: string }).id).toBe('testing.iconPassed');
-    expect(String(item.tooltip)).toContain('Off-peak discount for text models (-50%): active now');
+    expect(String(item.tooltip)).toContain('Off-peak discount for text models (0.5×): active now');
     bar.dispose();
   });
 
@@ -85,7 +85,7 @@ describe('the badge of the status bar', () => {
     bar.setQuota({ remainingPercent: 76 } as never);
     expect(item.text).toBe('$(sparkle) MiniMax (76%)');
     expect(item.color).toBeUndefined();
-    expect(String(item.tooltip)).toContain('Off-peak discount for text models (-50%): starts at 23:00 UTC+8');
+    expect(String(item.tooltip)).toContain('Off-peak discount for text models (1×): starts at 23:00 UTC+8');
     bar.dispose();
   });
 });

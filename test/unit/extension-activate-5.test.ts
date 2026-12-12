@@ -176,9 +176,8 @@ describe('extension activation', () => {
         'urgent question'
       ]);
     });
-    await vi.waitFor(() => {
-      expect(ofType('queue').pop()!.items[0]?.state).toBe('done');
-    });
+    // The message sent right now left the panel of the queue.
+    expect(ofType('queue').pop()!.items).toEqual([]);
   });
 
   it('tells the panel which version is running', async () => {

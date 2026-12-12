@@ -27,13 +27,19 @@ export function sendQueued(host: MiniMaxController, id: string): void {
     return;
   }
   runtime.queue.splice(index, 1);
-  runtime.queue.unshift(item);
   runtime.queuePaused = false;
-  postQueue(host, runtime);
   if (runtime.busy) {
-    // Send now does not wait for the turn: the turn stops, and its end
-    // sends the message, which stands first in the queue. The turn may
-    // still be getting ready, the flag stops it before its first request.
+    // Send now does not wait for the turn: the message leaves the queue
+    // panel at once, the turn stops, and its end sends the message. The
+    // turn may still be getting ready, the flag stops it before its first
+    // request.
+    // Only one message goes right now: the one that waited for it before
+    // is first in the queue again.
+    if (runtime.interrupt) {
+      runtime.queue.unshift(runtime.interrupt);
+    }
+    runtime.interrupt = item;
+    postQueue(host, runtime);
     runtime.sendNow = true;
     runtime.stopRequested = true;
     runtime.agent?.stop();
@@ -43,6 +49,8 @@ export function sendQueued(host: MiniMaxController, id: string): void {
     dropApprovalCards(host, runtime, false);
     return;
   }
+  runtime.queue.unshift(item);
+  postQueue(host, runtime);
   void pumpQueue(host, runtime);
 }
 
@@ -160,12 +168,22 @@ export function postQueue(host: MiniMaxController, runtime: RuntimeSession): voi
 
 export async function pumpQueue(host: MiniMaxController, runtime: RuntimeSession): Promise<void> {
   if (runtime.busy || runtime.queuePaused || runtime.deleted) {
+    // A message sent right now does not wait in the panel: nothing pumps
+    // the queue now, it comes back to the front of it.
+    if (runtime.interrupt) {
+      runtime.queue.unshift(runtime.interrupt);
+      runtime.interrupt = undefined;
+      postQueue(host, runtime);
+    }
     return;
   }
-  const next = runtime.queue.find((item) => item.state === 'waiting');
+  // The message the reader sent right now goes first: it interrupted the
+  // turn for this.
+  const next = runtime.interrupt ?? runtime.queue.find((item) => item.state === 'waiting');
   if (!next) {
     return;
   }
+  runtime.interrupt = undefined;
   moveQueued(next, 'send');
   postQueue(host, runtime);
   await runTurn(host, runtime, next.text, next.mentions, next.selections, next);

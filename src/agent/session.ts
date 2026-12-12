@@ -2,7 +2,7 @@ import { balanceHistory, fitHistory } from '../api/history';
 import type { AnthropicMessage } from '../api/types';
 import { Agent } from './agent';
 import { summarizeHistory, withDigest } from './digest';
-import type { AgentRunOptions } from './types';
+import type { AgentRunOptions, AgentRunResult } from './types';
 import { buildPreview } from '../tools/preview';
 import { approvalFiles } from '../tools/delete';
 import { ApprovalGate, type ApprovalDecision } from '../ui/approvals';
@@ -138,7 +138,15 @@ export class AgentSession {
       onEvent: (event) => this.options.onEvent(event)
     });
 
-    const result = await this.agent.run(prompt, this.history);
+    let result: AgentRunResult;
+    try {
+      result = await this.agent.run(prompt, this.history);
+    } catch (error) {
+      // The turn was interrupted. What it has done stays in the history:
+      // the next request continues from it instead of starting over.
+      this.history = balanceHistory(this.agent.getWorking());
+      throw error;
+    }
     const balanced = balanceHistory(result.messages);
     const kept = fitHistory(
       balanced,

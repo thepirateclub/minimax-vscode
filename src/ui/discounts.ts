@@ -12,24 +12,27 @@ export interface Discount {
   factor: number;
   // The offer works at this moment.
   active: boolean;
-  // The size of the discount for a badge: '-50%'.
+  // The share of the quota a request takes now: '0.5×' while the offer
+  // works, '1×' while it waits for its hours.
   label: string;
   // The schedule in words: 'active now, ...' or 'starts at ...'.
   note: string;
 }
 
-export function discountLabel(factor: number): string {
-  return '-' + Math.round((1 - factor) * 100) + '%';
+// The share of the quota a request takes: '0.5×', '1×'.
+export function rateLabel(factor: number): string {
+  return String(factor) + '×';
 }
 
 export function discounts(now: number = Date.now()): Discount[] {
+  const active = isOffPeak(now);
   return [
     {
       id: 'off-peak',
       title: 'Off-peak discount for text models',
       factor: OFF_PEAK_FACTOR,
-      active: isOffPeak(now),
-      label: discountLabel(OFF_PEAK_FACTOR),
+      active,
+      label: rateLabel(active ? OFF_PEAK_FACTOR : 1),
       note: offPeakState(now)
     }
   ];
