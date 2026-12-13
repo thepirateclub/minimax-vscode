@@ -64,6 +64,13 @@ export function handleAgentEvent(host: MiniMaxController, runtime: RuntimeSessio
     setState(host, 'thinking');
     return;
   }
+  if (event.type === 'reconnected') {
+    // The connection is back, the answer goes on: the panel drops the
+    // status of the attempt at once, it must not wait for the end of the
+    // turn.
+    postFor(host, runtime, { type: 'retry_status', status: undefined });
+    return;
+  }
   if (event.type === 'tool_progress') {
     // The journal of the action: the lines that the tool writes while it
     // runs. They stay in the card of the action. The same id of a tool
@@ -243,6 +250,9 @@ export function handleAgentEvent(host: MiniMaxController, runtime: RuntimeSessio
     // of the stopped turn below: a turn cancelled from the window of the
     // editor takes that branch too.
     dropApprovalCards(host, runtime, false);
+    // The repeats are over, the panel drops the status of the attempt. A
+    // stopped turn leaves the handler below before its end.
+    postFor(host, runtime, { type: 'retry_status', status: undefined });
     if (isAbortMessage(event.message)) {
       // The user stopped the turn, it is not a failure of the server.
       runtime.turnStopped = true;
@@ -267,8 +277,6 @@ export function handleAgentEvent(host: MiniMaxController, runtime: RuntimeSessio
     setState(host, 'error', runtime);
     // The turn is over, the time of the turn is not running anymore.
     runtime.turnStartedAt = 0;
-    // The repeats are over, the panel drops the status of the attempt.
-    postFor(host, runtime, { type: 'retry_status', status: undefined });
   }
 }
 

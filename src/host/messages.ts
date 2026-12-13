@@ -119,6 +119,10 @@ export async function handleWebviewMessage(host: MiniMaxController, message: Web
     if (runtime) {
       dropApprovalCards(host, runtime, false);
       dropAskCards(host, runtime);
+      // The reader stops the turn: the panel drops the status of the
+      // attempt of a lost connection at once, it must not wait for the
+      // end of the turn.
+      host.panel.post({ type: 'retry_status', status: undefined });
     }
     return;
   }

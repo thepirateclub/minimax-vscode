@@ -211,6 +211,9 @@ export function usePanelMessages(
         setFollowEnd(true);
         setMessages(message.messages);
         setOlderMessages(message.olderMessages ?? 0);
+        // The status of a lost connection belongs to the chat that lost
+        // it, not to the one that was opened.
+        setRetryStatus(undefined);
         return;
       }
       if (message.type === 'history_older') {

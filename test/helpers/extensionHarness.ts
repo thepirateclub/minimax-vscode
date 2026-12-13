@@ -249,6 +249,21 @@ export function stubFetch(queue: string[], log: FetchLog): void {
         });
       }
       const payload = queue.shift() ?? TEXT_SSE;
+      if (payload === 'LOST') {
+        // The connection breaks in the middle of the answer: the reader of
+        // the stream gets an error, as with the real network.
+        const encoder = new TextEncoder();
+        const body = new ReadableStream<Uint8Array>({
+          start(controller) {
+            controller.enqueue(encoder.encode(PARTIAL_SSE));
+            controller.error(new Error('the connection broke'));
+          }
+        });
+        return new Response(body, {
+          status: 200,
+          headers: { 'content-type': 'text/event-stream' }
+        });
+      }
       if (payload === 'HOLD_TEXT') {
         // The answer began and waits for the test. The stop of the turn
         // breaks the stream, as the real one does.

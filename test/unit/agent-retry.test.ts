@@ -185,4 +185,22 @@ describe('the repeats of a lost connection', () => {
     expect(client.requests).toHaveLength(1);
     expect(retriesOf(events)).toHaveLength(0);
   });
+
+  it('tells the panel when the connection is back', async () => {
+    const client = new ScriptedClient([LOST, LOST, textResponse('hello')]);
+    const { agent, events } = makeAgent(client, 5);
+    await agent.run('hi', []);
+    const types = events.map((event) => event.type);
+    // The status of the attempt goes away as soon as the repeated request
+    // answers, not at the end of the turn.
+    expect(types.filter((type) => type === 'reconnected')).toHaveLength(1);
+    expect(types.indexOf('reconnected')).toBeGreaterThan(types.lastIndexOf('retrying'));
+  });
+
+  it('says nothing about the connection when the first request goes through', async () => {
+    const client = new ScriptedClient([textResponse('hello')]);
+    const { agent, events } = makeAgent(client, 5);
+    await agent.run('hi', []);
+    expect(events.some((event) => event.type === 'reconnected')).toBe(false);
+  });
 });

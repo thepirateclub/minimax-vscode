@@ -61,6 +61,9 @@ export async function streamWithRetry(
   const maxRetries = Math.max(0, options.maxRetries ?? DEFAULT_MAX_RETRIES);
   const baseDelay = options.retryBaseDelayMs ?? RETRY_BASE_DELAY_MS;
   let attempt = 0;
+  // The connection was lost in this request: the panel shows the attempt
+  // of the repeat until the connection is back.
+  let lost = false;
   for (;;) {
     let emitted = false;
     let blocks: AnthropicContentBlock[] = [];
@@ -84,6 +87,13 @@ export async function streamWithRetry(
         { signal: controller.signal }
       );
       for await (const event of stream) {
+        if (lost) {
+          // The first event of the repeated request came: the connection
+          // is back. The panel drops the status of the attempt at once,
+          // it must not wait for the end of the turn.
+          lost = false;
+          options.onEvent({ type: 'reconnected' });
+        }
         // The budget of the goal is checked before every event of the
         // stream: a long answer stops in the middle of the turn when
         // the time of the goal is over. Only the limit of the time can
@@ -111,6 +121,9 @@ export async function streamWithRetry(
       }
       return { blocks, stopReason, usage };
     } catch (error) {
+      // The request failed, the next one tells the panel when it goes
+      // through.
+      lost = true;
       const retryable = error instanceof MiniMaxApiError && error.retryable;
       // A request that the user stopped is not a failure of the server,
       // a retry would wait and fail again.

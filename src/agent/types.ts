@@ -22,6 +22,8 @@ export type AgentEvent =
   | { type: 'assistant_reset' }
   // The connection to MiniMax is lost, the request is repeated.
   | { type: 'retrying'; attempt: number; total: number; delayMs: number }
+  // The repeated request went through: the connection is back.
+  | { type: 'reconnected' }
   // The chat model is not available, the turn goes on the fallback model.
   | { type: 'model_fallback'; from: string; to: string }
   | { type: 'tool_start'; id: string; name: string; input: Record<string, unknown> }

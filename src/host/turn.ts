@@ -181,6 +181,8 @@ export async function runTurn(host: MiniMaxController, runtime: RuntimeSession,
     runtime.busy = false;
     // A question nobody can answer anymore does not stay in the chat.
     dropAskCards(host, runtime);
+    // The repeats are over whatever way the turn ended.
+    postFor(host, runtime, { type: 'retry_status', status: undefined });
     runtime.history = agent.getHistory();
     // The anchor of the request, the chat can roll back to it.
     runtime.turns.push({
