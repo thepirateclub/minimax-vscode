@@ -3,6 +3,7 @@ import type { EffortLevel } from '../../../api/types';
 import type { AgentMode, ModelInfo } from '../../../config/models';
 import type { UiQueuedMessage, UiRetryStatus, UiSelection, UiSuggestion, VoiceState } from '../../protocol';
 import { STRINGS } from '../strings';
+import { canTurnOff, currentReasoning, type ReasoningValue } from '../reasoning';
 import type { PastedImage } from './pastedImages';
 import {
   IconAttach,
@@ -44,6 +45,17 @@ export const EFFORT_OPTIONS: IconSelectOption<EffortLevel>[] = (
   icon: <IconThinking />,
   hint: STRINGS.reasoningDepthHint
 }));
+
+// A model that can turn the thinking off (DeepSeek) takes the variant in the list of levels.
+const DEPTH_OFF_OPTIONS: IconSelectOption<ReasoningValue>[] = [
+  {
+    value: 'off',
+    label: STRINGS.reasoningOff,
+    icon: <IconThinking />,
+    hint: STRINGS.reasoningOffHint
+  },
+  ...EFFORT_OPTIONS
+];
 
 // M3 has no levels of the reasoning, the model thinks or does not.
 export const REASONING_VARIANT_OPTIONS: IconSelectOption<'off' | 'adaptive'>[] = [
@@ -179,6 +191,13 @@ export function ComposerInput(props: {
             ))}
           </div>
         ) : null}
+        {/* A model without the images refuses the whole request: the reader
+            has to know before the send. */}
+        {images.length > 0 && currentModel?.supportsImages === false ? (
+          <div className="composer-status" role="status" aria-live="polite">
+            <span className="composer-status-text">{STRINGS.imagesUnsupported}</span>
+          </div>
+        ) : null}
         <QueueBar
           items={queue}
           onSend={(id) => onSendQueued?.(id)}
@@ -270,13 +289,23 @@ export function ComposerInput(props: {
                 />
               ) : (
                 <IconSelect
-                  value={effort}
-                  options={EFFORT_OPTIONS}
+                  value={currentReasoning(model, effort, thinking)}
+                  options={canTurnOff(model) ? DEPTH_OFF_OPTIONS : EFFORT_OPTIONS}
                   icon={<IconThinking />}
-                  title={STRINGS.reasoningDepthHint}
+                  title={canTurnOff(model) ? STRINGS.reasoningDepthOffHint : STRINGS.reasoningDepthHint}
                   className="composer-reasoning"
                   align="end"
-                  onChange={onEffort}
+                  onChange={(value) => {
+                    if (value === 'off') {
+                      onThinking(false);
+                      return;
+                    }
+                    // A level means the thinking is on again for a model that can turn it off.
+                    if (canTurnOff(model)) {
+                      onThinking(true);
+                    }
+                    onEffort(value as EffortLevel);
+                  }}
                 />
               )}
               {/* The microphone records in the extension host, MiniMax turns

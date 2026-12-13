@@ -93,6 +93,12 @@ describe('the body of the request', () => {
     expect(body['thinking']).toBeUndefined();
   });
 
+  it('carries the refusal to think for a model that can turn the thinking off', () => {
+    const body = buildRequestBody({ ...REQUEST, effort: 'none' });
+    expect(body['output_config']).toEqual({ effort: 'none' });
+    expect(body['thinking']).toBeUndefined();
+  });
+
   it('carries no effort when the model takes none', () => {
     const body = buildRequestBody({ ...REQUEST, effort: undefined });
     expect(body['output_config']).toBeUndefined();

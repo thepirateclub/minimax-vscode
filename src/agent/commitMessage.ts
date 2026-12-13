@@ -1,5 +1,5 @@
 import type { MiniMaxClient } from '../api/client';
-import type { AnthropicMessage, EffortLevel, Usage } from '../api/types';
+import type { AnthropicMessage, RequestEffort, Usage } from '../api/types';
 
 export interface CommitContext {
   files: Array<{ path: string; status: string }>;
@@ -141,7 +141,7 @@ export async function generateCommitMessage(options: {
   client: MiniMaxClient;
   model: string;
   maxTokens: number;
-  effort?: EffortLevel;
+  effort?: RequestEffort;
   thinking?: 'adaptive';
   context: CommitContext;
   signal?: AbortSignal;

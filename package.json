@@ -2,7 +2,7 @@
   "name": "minimax-agent",
   "displayName": "MiniMax Agent",
   "description": "Coding agent for VS Code powered by MiniMax models",
-  "version": "0.54.2",
+  "version": "0.55.0",
   "publisher": "katagarov",
   "license": "MIT",
   "repository": {
@@ -202,13 +202,15 @@
             "",
             "MiniMax-M4",
             "MiniMax-M3",
-            "MiniMax-M3.1-Flash"
+            "MiniMax-M3.1-Flash",
+            "DeepSeek-Flash"
           ],
           "enumDescriptions": [
             "Off: a turn fails when the chat model is not available.",
             "The turn goes on MiniMax-M4 when the chat model is not available.",
             "The turn goes on MiniMax-M3 when the chat model is not available.",
-            "The turn goes on MiniMax-M3.1-Flash when the chat model is not available."
+            "The turn goes on MiniMax-M3.1-Flash when the chat model is not available.",
+            "The turn goes on DeepSeek-Flash when the chat model is not available."
           ],
           "description": "The model a turn moves to when the chat model is not available: not in the plan, overloaded or failing after the retries. Key errors and the plan limit never fall back."
         },
@@ -219,13 +221,15 @@
             "",
             "MiniMax-M4",
             "MiniMax-M3",
-            "MiniMax-M3.1-Flash"
+            "MiniMax-M3.1-Flash",
+            "DeepSeek-Flash"
           ],
           "enumDescriptions": [
             "Off: the model of the chat plans and works alone.",
             "MiniMax-M4 writes the plan of the turn, the model of the chat does the work.",
             "MiniMax-M3 writes the plan of the turn, the model of the chat does the work.",
-            "MiniMax-M3.1-Flash writes the plan of the turn, the model of the chat does the work."
+            "MiniMax-M3.1-Flash writes the plan of the turn, the model of the chat does the work.",
+            "DeepSeek-Flash writes the plan of the turn, the model of the chat does the work."
           ],
           "description": "A planner model writes the plan of every turn in the code mode before the model of the chat works. One more request a turn: turn it on when it helps on your tasks."
         },

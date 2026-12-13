@@ -23,6 +23,7 @@ describe('MODELS', () => {
   it('exposes the flagship models', () => {
     expect(MODELS.map((m) => m.id)).toContain('MiniMax-M4');
     expect(MODELS.map((m) => m.id)).toContain('MiniMax-M3.1-Flash');
+    expect(MODELS.map((m) => m.id)).toContain('DeepSeek-Flash');
     expect(MODELS.map((m) => m.id)).toContain('MiniMax-M3');
   });
 
@@ -52,8 +53,27 @@ describe('MODELS', () => {
     expect(m3?.reasoning).toBe('variants');
   });
 
-  it('keeps a context window of one million for both models', () => {
-    expect(MODELS.every((model) => model.contextWindow === 1_000_000)).toBe(true);
+  it('keeps the measured context window of every model', () => {
+    expect(MODELS.every((model) => model.contextWindow >= 1_000_000)).toBe(true);
+    // The server took 1 026 430 input tokens of DeepSeek-Flash and refused
+    // about 1.12 million, the window of the model is 1M.
+    const deepseek = MODELS.find((m) => m.id === 'DeepSeek-Flash');
+    expect(deepseek?.contextWindow).toBe(1_048_576);
+  });
+
+  it('lets the thinking of DeepSeek be turned off', () => {
+    // The server takes `effort: none` from DeepSeek-Flash and answers
+    // without the thinking, the catalog must offer the switch.
+    const deepseek = MODELS.find((m) => m.id === 'DeepSeek-Flash');
+    expect(deepseek?.supportsEffort).toBe(true);
+    expect(deepseek?.thinkingAlwaysOn).toBe(false);
+    expect(deepseek?.reasoning).toBe('depth');
+  });
+
+  it('marks the models that refuse an image', () => {
+    // The server answers 400 "DeepSeek-Flash not support img".
+    const withoutImages = MODELS.filter((m) => !m.supportsImages).map((m) => m.id);
+    expect(withoutImages).toEqual(['DeepSeek-Flash']);
   });
 
   it('keeps the limit of the answer in the catalog', () => {

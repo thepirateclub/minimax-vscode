@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  canTurnOff,
   currentReasoning,
   reasoningControl,
   reasoningOptions
@@ -24,6 +25,26 @@ describe('reasoning control', () => {
 
   it('falls back to the depth for an unknown model', () => {
     expect(reasoningControl('MiniMax-M2')).toBe('depth');
+  });
+
+  it('adds the off variant to the levels of DeepSeek only', () => {
+    expect(canTurnOff('DeepSeek-Flash')).toBe(true);
+    expect(canTurnOff('MiniMax-M4')).toBe(false);
+    expect(canTurnOff('MiniMax-M3.1-Flash')).toBe(false);
+    expect(canTurnOff('MiniMax-M3')).toBe(false);
+    expect(reasoningOptions('DeepSeek-Flash')).toEqual([
+      'off',
+      'low',
+      'medium',
+      'high',
+      'xhigh',
+      'max'
+    ]);
+  });
+
+  it('shows the off variant of DeepSeek when the thinking is off', () => {
+    expect(currentReasoning('DeepSeek-Flash', 'high', false)).toBe('off');
+    expect(currentReasoning('DeepSeek-Flash', 'high', true)).toBe('high');
   });
 
   it('shows the depth of M3.1 Flash', () => {

@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import type { EffortLevel } from '../../../../api/types';
 import type { ModelInfo } from '../../../../config/models';
 import type { UiSettingsValues } from '../../../protocol';
-import { currentReasoning, reasoningControl, reasoningOptions } from '../../reasoning';
+import { canTurnOff, currentReasoning, reasoningControl, reasoningOptions } from '../../reasoning';
 import { STRINGS } from '../../strings';
 import { Field } from './Field';
 
@@ -30,7 +30,9 @@ export function ModelSection({ models, values, patch }: ModelSectionProps): Reac
         hint={
           reasoningControl(values.model) === 'variants'
             ? STRINGS.reasoningVariantsHint
-            : STRINGS.reasoningDepthHint
+            : canTurnOff(values.model)
+              ? STRINGS.reasoningDepthOffHint
+              : STRINGS.reasoningDepthHint
         }
       >
         <select
@@ -41,7 +43,13 @@ export function ModelSection({ models, values, patch }: ModelSectionProps): Reac
               patch({ thinking: next === 'adaptive' });
               return;
             }
-            patch({ effort: next as EffortLevel });
+            // A model that can turn the thinking off thinks at a level only
+            // when the thinking is on again.
+            patch(
+              canTurnOff(values.model)
+                ? { thinking: true, effort: next as EffortLevel }
+                : { effort: next as EffortLevel }
+            );
           }}
         >
           {reasoningOptions(values.model).map((option) => (

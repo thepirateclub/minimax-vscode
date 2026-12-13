@@ -10,7 +10,7 @@ import { postFor } from './channel';
 import { handleAgentEvent } from './events';
 import { MODELS, resolveBaseUrl } from '../config/models';
 import { HttpMiniMaxClient } from '../api/client';
-import type { EffortLevel } from '../api/types';
+import type { RequestEffort } from '../api/types';
 import { buildWorkspaceSnapshot, renderSnapshot } from '../agent/context';
 import { buildSystemPrompt, renderGitContext, renderTasksContext, renderGoalContext } from '../agent/prompt';
 import { readRepositoryState, summarizeState } from '../git/status';
@@ -203,9 +203,14 @@ export async function ensureAgent(host: MiniMaxController, runtime: RuntimeSessi
 }
 
 
-export function effortFor(_host: MiniMaxController, settings: MiniMaxSettings): EffortLevel | undefined {
+export function effortFor(_host: MiniMaxController, settings: MiniMaxSettings): RequestEffort | undefined {
   const model = MODELS.find((item) => item.id === settings.model);
-  return model?.supportsEffort ? settings.effort : undefined;
+  if (!model?.supportsEffort) {
+    return undefined;
+  }
+  // A model that can turn the thinking off (DeepSeek) gets `none` when the
+  // reasoning is switched off; M4 and M3.1 Flash think whatever it says.
+  return !model.thinkingAlwaysOn && !settings.thinking ? 'none' : settings.effort;
 }
 
 

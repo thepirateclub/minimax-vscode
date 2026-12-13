@@ -1,7 +1,7 @@
 import type { MiniMaxClient } from '../api/client';
 import type {
   AnthropicMessage,
-  EffortLevel,
+  RequestEffort,
   StopReason,
   Usage,
 } from '../api/types';
@@ -69,7 +69,7 @@ export interface AgentRunOptions {
   // The first pause between the attempts. The pause grows from it. The
   // tests use a small base, a real turn waits a second.
   retryBaseDelayMs?: number;
-  effort?: EffortLevel;
+  effort?: RequestEffort;
   thinking?: 'adaptive';
   // The model of the turn when the chat model is not available.
   fallback?: FallbackModel;

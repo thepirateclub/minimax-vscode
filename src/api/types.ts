@@ -66,13 +66,18 @@ export interface Usage {
 
 export type EffortLevel = 'low' | 'medium' | 'high' | 'xhigh' | 'max';
 
+// What a request may carry as the reasoning: a level of the depth or the
+// refusal to think. Only a model that can turn the thinking off takes
+// 'none', M4 and M3.1 Flash answer 400 to it.
+export type RequestEffort = EffortLevel | 'none';
+
 export interface ChatRequest {
   model: string;
   maxTokens: number;
   system: string;
   messages: AnthropicMessage[];
   tools?: ToolDefinition[];
-  effort?: EffortLevel;
+  effort?: RequestEffort;
   thinking?: 'adaptive';
   signal?: AbortSignal;
 }

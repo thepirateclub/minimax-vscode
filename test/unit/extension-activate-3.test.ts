@@ -285,4 +285,41 @@ describe('extension activation', () => {
     expect(body['thinking']).toEqual({ type: 'adaptive' });
     expect(body['output_config']).toBeUndefined();
   });
+
+  it('asks DeepSeek not to think when the thinking is off', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'mm-ext-'));
+    state.config.set('root', root);
+    state.secrets.set('minimax.apiKey', 'test-key');
+    state.config.set('model', 'DeepSeek-Flash');
+    state.config.set('thinking', false);
+    state.responses.push(TEXT_SSE);
+    await boot();
+
+    state.receive?.({ type: 'send', text: 'hello', mentions: [], selections: [] });
+    await waitForState(() => {
+      expect(ofType('text_delta').length).toBeGreaterThan(0);
+    });
+    const body = JSON.parse(state.bodies[0]!) as Record<string, unknown>;
+    expect(body['output_config']).toEqual({ effort: 'none' });
+    expect(body['thinking']).toBeUndefined();
+  });
+
+  it('sends the depth of the reasoning to DeepSeek when the thinking is on', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'mm-ext-'));
+    state.config.set('root', root);
+    state.secrets.set('minimax.apiKey', 'test-key');
+    state.config.set('model', 'DeepSeek-Flash');
+    state.config.set('thinking', true);
+    state.config.set('effort', 'high');
+    state.responses.push(TEXT_SSE);
+    await boot();
+
+    state.receive?.({ type: 'send', text: 'hello', mentions: [], selections: [] });
+    await waitForState(() => {
+      expect(ofType('text_delta').length).toBeGreaterThan(0);
+    });
+    const body = JSON.parse(state.bodies[0]!) as Record<string, unknown>;
+    expect(body['output_config']).toEqual({ effort: 'high' });
+    expect(body['thinking']).toBeUndefined();
+  });
 });

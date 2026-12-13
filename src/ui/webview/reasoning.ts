@@ -8,13 +8,20 @@ export function reasoningControl(model: string): ReasoningControl {
   return findModel(model)?.reasoning ?? 'depth';
 }
 
-// M4 and M3.1 Flash take the depth of the reasoning, M3 only thinks or
-// not, the server picks the depth there.
+// Whether the thinking of the model can be turned off: DeepSeek takes
+// `effort: none`, M4 and M3.1 Flash refuse it.
+export function canTurnOff(model: string): boolean {
+  const info = findModel(model);
+  return info !== undefined && info.reasoning === 'depth' && !info.thinkingAlwaysOn;
+}
+
+// M4, M3.1 Flash and DeepSeek take the depth of the reasoning, M3 only
+// thinks or not, the server picks the depth there.
 export function reasoningOptions(model: string): ReasoningValue[] {
   if (reasoningControl(model) === 'variants') {
     return ['off', 'adaptive'];
   }
-  return ['low', 'medium', 'high', 'xhigh', 'max'];
+  return canTurnOff(model) ? ['off', 'low', 'medium', 'high', 'xhigh', 'max'] : ['low', 'medium', 'high', 'xhigh', 'max'];
 }
 
 export function currentReasoning(
@@ -25,5 +32,5 @@ export function currentReasoning(
   if (reasoningControl(model) === 'variants') {
     return thinking ? 'adaptive' : 'off';
   }
-  return effort;
+  return canTurnOff(model) && !thinking ? 'off' : effort;
 }
