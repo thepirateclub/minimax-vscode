@@ -107,6 +107,30 @@ describe('the questions of the agent', () => {
     expect(results[0]?.is_error).toBe(false);
   });
 
+  it('drops the card with the answers, the turn goes on', async () => {
+    // The answer of the server to the second request waits for the test.
+    await start([askSse(), 'HOLD']);
+    send('build the app');
+    await waitForState(() => {
+      expect(ofType('ask_request')).toHaveLength(1);
+    });
+    const ask = ofType('ask_request')[0]!.ask;
+    state.receive?.({ type: 'answer', id: ask.id, answers: ['PostgreSQL', ''] });
+    // The card is gone while the turn still runs: it must not wait for the
+    // end of the turn.
+    await waitForState(() => {
+      expect(ofType('ask_resolved').map((message) => message.id)).toEqual([ask.id]);
+    });
+    await waitForState(() => {
+      expect(state.bodies).toHaveLength(2);
+    });
+    expect(ofType('status').at(-1)?.state).not.toBe('idle');
+    state.holdResponse?.();
+    await waitForState(() => {
+      expect(ofType('status').at(-1)?.state).toBe('idle');
+    });
+  });
+
   it('drops the card and ends the turn when the reader stops it', async () => {
     await start([askSse(), TEXT_SSE]);
     send('build the app');

@@ -66,11 +66,23 @@
   color: var(--fg);
 }
 
-.ask-options,
+/* One option is one line: an option is an answer, often a sentence in
+   several lines, a row of buttons is hard to read. */
+.ask-options {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
 .ask-form {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
+}
+
+/* The general rule of the button would center every line of the option. */
+.ask-options button {
+  text-align: left;
 }
 
 .ask-input {

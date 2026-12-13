@@ -351,4 +351,12 @@ describe('panel layout', () => {
     );
     expect(markup.match(/usage-column/g)?.length ?? 0).toBe(3);
   });
+
+  // An option of a question is an answer, often a sentence in several
+  // lines: the options go one per line, and the general rule of the button
+  // would center every line of an option.
+  it('draws the options of a question one per line, aligned to the left', () => {
+    expect(rule('.ask-options')).toMatch(/flex-direction:\s*column/);
+    expect(rule('.ask-options button')).toMatch(/text-align:\s*left/);
+  });
 });

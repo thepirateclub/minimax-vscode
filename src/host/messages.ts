@@ -171,10 +171,12 @@ export async function handleWebviewMessage(host: MiniMaxController, message: Web
     return;
   }
   if (message.type === 'answer') {
-    // The answers of the questions of ask_user. The card leaves the chat,
-    // the questions and the answers stay in the card of the tool.
+    // The answers of the questions of ask_user. The card leaves the chat
+    // with the answers, whatever took them: the turn goes on, and a card
+    // that waits for the end of the turn stays in the feed until a second
+    // click on an option lets it go.
     const handled = agentsByPriority(host).some((agent) => agent.answer(message.id, message.answers));
-    if (!handled && !dropAskCard(host, message.id)) {
+    if (!dropAskCard(host, message.id) && !handled) {
       // The card has no owner, the panel of the open chat still has to
       // let it go.
       host.panel.post({ type: 'ask_resolved', id: message.id });
