@@ -111,11 +111,14 @@ export function runtimeFrom(host: MiniMaxController, stored: StoredSession): Run
     turnStartedAt: 0,
     usageTurnAt: 0,
     approvedTools: new Set(),
-    // A message that was going out when the panel closed waits again.
-    queue: (stored.queue ?? []).map((item) => ({
-      ...item,
-      state: item.state === 'sending' ? 'waiting' : item.state
-    })),
+    // A message that was going out when the panel closed waits again, a
+    // message that was sent before is not in the queue any more.
+    queue: (stored.queue ?? [])
+      .filter((item) => item.state !== 'done')
+      .map((item) => ({
+        ...item,
+        state: item.state === 'sending' ? 'waiting' : item.state
+      })),
     queuePaused: false,
     turnStopped: false,
     lastError: undefined

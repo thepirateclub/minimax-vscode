@@ -10,9 +10,6 @@ import { runTurn } from './turn';
 import { dropApprovalCards } from './approvals';
 import { verifyTurn } from './verify';
 
-// How many messages wait in the queue of a chat.
-const MAX_QUEUE_ITEMS = 30;
-
 export function sendQueued(host: MiniMaxController, id: string): void {
   const runtime = host.activeSession();
   if (!runtime) {
@@ -158,20 +155,8 @@ export function enqueue(host: MiniMaxController, runtime: RuntimeSession,
     selections,
     state: 'waiting'
   });
-  trimQueue(host, runtime);
   postQueue(host, runtime);
   persist(host, runtime);
-}
-
-
-export function trimQueue(_host: MiniMaxController, runtime: RuntimeSession): void {
-  while (runtime.queue.length > MAX_QUEUE_ITEMS) {
-    const index = runtime.queue.findIndex((item) => item.state === 'done');
-    if (index === -1) {
-      return;
-    }
-    runtime.queue.splice(index, 1);
-  }
 }
 
 

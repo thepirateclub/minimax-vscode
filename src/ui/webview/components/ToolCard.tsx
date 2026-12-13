@@ -12,6 +12,8 @@ import { TaskRows } from './TaskList';
 import { todoItems } from '../todoItems';
 import { DiffView } from './DiffView';
 import { FileReadView } from './FileReadView';
+import { ImagePreview } from './ImagePreview';
+import { showsImage } from '../imagePreview';
 import { TerminalView } from './TerminalView';
 import { ReplView } from './ReplView';
 import { CopyButton } from './CopyButton';
@@ -105,6 +107,7 @@ export function ToolCard({
       </button>
       {open ? (
         <div className="tool-body">
+          {showsImage(tool) ? <ImagePreview tool={tool} /> : null}
           {changes ? (
             <DiffView path={changes.path} lines={changes.lines} showPath={false} />
           ) : tool.name === 'read_file' && tool.content ? (

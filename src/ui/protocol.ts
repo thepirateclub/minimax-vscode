@@ -308,7 +308,10 @@ export type ExtToWeb =
   // The live text of the speech, it is replaced by the next one.
   | { type: 'voice_partial'; text: string }
   // The final text of the speech, it takes the place of the live text.
-  | { type: 'voice_text'; text: string };
+  | { type: 'voice_text'; text: string }
+  // The picture of an action that read an image: the same one the model
+  // saw, as a data URL, or the reason why it cannot be shown.
+  | { type: 'image_preview'; requestId: string; dataUrl?: string; line?: string; error?: string };
 
 export type WebToExt =
   | ExtrasToExt
@@ -359,6 +362,16 @@ export type WebToExt =
   | { type: 'pick_files'; requestId: string }
   // An image pasted into the field: the host saves it and answers with files.
   | { type: 'paste_image'; name: string; dataUrl: string }
+  // The card of an action that read an image asks for the picture by the
+  // address of the call, a file of the workspace or a https address, with
+  // the crop and the scale the call used.
+  | {
+      type: 'preview_image';
+      requestId: string;
+      path: string;
+      crop?: { x: number; y: number; width: number; height: number };
+      scale?: number;
+    }
   | { type: 'files_picked'; requestId: string; files: string[] }
   | { type: 'open_file'; path: string; line?: number }
   | { type: 'open_link'; url: string }

@@ -8,6 +8,7 @@ import part03 from './03-tasks.css';
 import part04 from './04-goal.css';
 import part05 from './05-messages.css';
 import part06 from './06-tool-card.css';
+import part06b from './06-tool-image.css';
 import part07 from './07-diff-terminal.css';
 import part08 from './08-queue.css';
 import part09 from './09-composer.css';
@@ -25,6 +26,7 @@ export const styles = [
   part04,
   part05,
   part06,
+  part06b,
   part07,
   part08,
   part09,

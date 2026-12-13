@@ -207,8 +207,12 @@ export async function runTurn(host: MiniMaxController, runtime: RuntimeSession,
         runtime.queuePaused = !runtime.sendNow;
       } else if (runtime.errorReported) {
         moveQueued(queued, 'fail', runtime.lastError);
-      } else {
+      } else if (!taken) {
+        // The message was sent and its request is done: it leaves the
+        // queue, the chat keeps the request. Nothing in the panel stays
+        // in the state "sent", the queue holds only what still waits.
         moveQueued(queued, 'sent');
+        runtime.queue.splice(runtime.queue.indexOf(queued), 1);
       }
       if (!taken) {
         postQueue(host, runtime);

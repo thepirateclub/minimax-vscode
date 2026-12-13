@@ -76,9 +76,10 @@ describe('extension activation', () => {
       expect(ofType('user_message').length).toBe(2);
     });
     expect(ofType('user_message')[1]?.text).toBe('second question');
+    // The request of the queue is done, the message is not in the queue any more.
     await vi.waitFor(() => {
       const last = ofType('queue').pop()!;
-      expect(last.items[0]?.state).toBe('done');
+      expect(last.items).toHaveLength(0);
     });
   });
 

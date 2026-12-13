@@ -10,7 +10,7 @@ import { cropImage, decodePng, encodePng, isPng, scaleImage } from './png';
 // see images), and a region of it cropped first, so a small detail of a
 // screenshot is read instead of lost in the whole picture.
 
-const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
+export const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
 const DEFAULT_PROMPT =
   'Describe this image in detail: the layout, the elements and their positions, the colors, and read out all visible text exactly.';
 

@@ -81,7 +81,7 @@ describe('send all', () => {  beforeEach(() => {
     expect(texts()).toHaveLength(1);
     state.receive?.({ type: 'send_all_queued' });
     await waitForState(() => {
-      expect(ofType('queue').at(-1)?.items.map((item) => item.state)).toEqual(['done', 'done']);
+      expect(ofType('queue').at(-1)?.items).toEqual([]);
     });
     expect(texts()).toEqual(['first', 'second', 'third']);
   });
@@ -164,8 +164,9 @@ describe('send all', () => {  beforeEach(() => {
       expect(texts()).toHaveLength(4);
     });
     expect(texts()).toEqual(['first', 'second', 'second', 'third']);
+    // The sent messages left the queue, nothing stays in it.
     await waitForState(() => {
-      expect(ofType('queue').at(-1)?.items.map((item) => item.state)).toEqual(['done', 'done']);
+      expect(ofType('queue').at(-1)?.items).toEqual([]);
     });
   });
 });

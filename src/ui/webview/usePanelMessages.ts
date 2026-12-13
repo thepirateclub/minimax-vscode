@@ -18,6 +18,7 @@ import type {
 } from '../protocol';
 import { DeltaBatch } from './deltaBatch';
 import { endTool } from './toolCard';
+import { receiveImagePreview, setImagePreviewPoster } from './imagePreview';
 import { appendNotice } from './notices';
 import { messageId } from './messageId';
 import type { DictationRequest, RestoreRequest } from './components/Composer';
@@ -131,6 +132,11 @@ export function usePanelMessages(
         // same id of a tool call can come back in a later turn, the card of
         // the earlier turn keeps its own result.
         setMessages((prev) => endTool(prev, message));
+        return;
+      }
+      if (message.type === 'image_preview') {
+        // The picture asked for by a card of an action that read an image.
+        receiveImagePreview(message);
         return;
       }
       if (message.type === 'tool_progress') {
@@ -308,6 +314,8 @@ export function usePanelMessages(
       }
     };
 
+    // A card of an action that read an image asks the host for the picture.
+    setImagePreviewPoster((message) => vscode.postMessage(message));
     window.addEventListener('message', onMessage);
     vscode.postMessage({ type: 'ready' });
     return () => {

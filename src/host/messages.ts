@@ -20,6 +20,7 @@ import { updateSetting, pickFiles, postSettings, saveSettings, storeApiKey, clea
 import { isStatusBarLimits } from '../config/models';
 import { undoLastChange } from './commands';
 import { savePastedImage } from './pasteImage';
+import { sendImagePreview } from './imagePreview';
 
 // The panel calls this for every message of the reader. A rejected request
 // is logged: an unhandled rejection would leave the chat busy with no trace
@@ -95,6 +96,10 @@ export async function handleWebviewMessage(host: MiniMaxController, message: Web
   }
   if (message.type === 'open_file') {
     await openFile(host, message.path, message.line);
+    return;
+  }
+  if (message.type === 'preview_image') {
+    await sendImagePreview(host, message);
     return;
   }
   if (message.type === 'stop') {
