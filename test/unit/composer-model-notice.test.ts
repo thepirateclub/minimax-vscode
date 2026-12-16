@@ -45,16 +45,24 @@ function renderInput(overrides: Record<string, unknown>): string {
 }
 
 describe('what the input field tells about the model', () => {
-  // The server refuses the whole request of DeepSeek-Flash with an image,
+  // A model without the images makes the server refuse the whole request,
   // the reader has to see it before the send.
   it('warns when the selected model refuses the images', () => {
     const image = { path: 'C:/tmp/a.png', src: 'data:image/png;base64,AA==' };
-    const deepseek = renderInput({ model: 'DeepSeek-Flash', images: [image] });
-    expect(deepseek).toContain(STRINGS.imagesUnsupported);
-    const m4 = renderInput({ model: 'MiniMax-M4', images: [image] });
-    expect(m4).not.toContain(STRINGS.imagesUnsupported);
-    const withoutImages = renderInput({ model: 'DeepSeek-Flash' });
+    const textOnly = { ...MODELS[0], id: 'text-only', supportsImages: false };
+    const refusing = renderInput({ model: 'text-only', models: [textOnly], images: [image] });
+    expect(refusing).toContain(STRINGS.imagesUnsupported);
+    const withoutImages = renderInput({ model: 'text-only', models: [textOnly] });
     expect(withoutImages).not.toContain(STRINGS.imagesUnsupported);
+  });
+
+  // Build 1214 of DeepSeek-Flash takes an image, like the other models.
+  it('does not warn about the images of any model of the catalog', () => {
+    const image = { path: 'C:/tmp/a.png', src: 'data:image/png;base64,AA==' };
+    for (const model of MODELS) {
+      const html = renderInput({ model: model.id, images: [image] });
+      expect(html).not.toContain(STRINGS.imagesUnsupported);
+    }
   });
 
   // DeepSeek takes `effort: none`, M4 and M3.1 Flash think whatever the

@@ -245,7 +245,7 @@ MiniMax M4, M3.1 Flash and DeepSeek V4.1 Flash have the levels of the reasoning 
 
 - M4: `low`, `medium`, `high`, `xhigh`, `max`. The model always thinks, the thinking cannot be turned off: the server refuses such a request. Only the depth level lowers the latency.
 - M3.1 Flash: `low`, `medium`, `high`, `xhigh`, `max`. The model always thinks.
-- DeepSeek V4.1 Flash: the same levels and `Off` (a request with `output_config.effort: none`, the server answers without a thinking block). The model does not accept images, so with an attached image the input field warns that the server will refuse the request. The context window is 1,048,576 tokens, measured on the server.
+- DeepSeek V4.1 Flash 1214: the same levels and `Off` (a request with `output_config.effort: none`, the server answers without a thinking block). The model accepts images since build 1214, before it the server refused a request with an image. The context window is 1,048,576 tokens, measured on the server.
 - M3: `Off` (a request without a thinking block) and `Adaptive` (a request with `thinking: {type: 'adaptive'}`).
 
 The same selector is in the Settings tab. The settings `minimax.effort` and `minimax.thinking` are kept as they are: the first answers for the level at M4 and M3.1 Flash, the second for the `Adaptive` mode at M3.

@@ -66,14 +66,16 @@ export const MODELS: ModelInfo[] = [
   },
   {
     id: 'DeepSeek-Flash',
-    label: 'DeepSeek V4.1 Flash (1M, text only, tunable thinking)',
+    label: 'DeepSeek V4.1 Flash 1214 (1M, multimodal, tunable thinking)',
     shortLabel: 'DeepSeek Flash',
     supportsEffort: true,
     // Unlike M4 and M3.1 Flash, the thinking of DeepSeek can be turned off:
     // the server takes `effort: none`.
     thinkingAlwaysOn: false,
     reasoning: 'depth',
-    supportsImages: false,
+    // Build 1214 takes an image. The build before it refused the request
+    // with 400 "DeepSeek-Flash not support img".
+    supportsImages: true,
     // Measured on the server: 1 026 430 input tokens are taken, about
     // 1.12 million are refused with "context window exceeds limit".
     contextWindow: 1_048_576,

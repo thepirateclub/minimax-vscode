@@ -70,10 +70,18 @@ describe('MODELS', () => {
     expect(deepseek?.reasoning).toBe('depth');
   });
 
-  it('marks the models that refuse an image', () => {
-    // The server answers 400 "DeepSeek-Flash not support img".
+  it('takes an image in every model', () => {
+    // Build 1214 of DeepSeek-Flash takes an image, the build before it
+    // answered 400 "DeepSeek-Flash not support img".
     const withoutImages = MODELS.filter((m) => !m.supportsImages).map((m) => m.id);
-    expect(withoutImages).toEqual(['DeepSeek-Flash']);
+    expect(withoutImages).toEqual([]);
+  });
+
+  it('names the build of DeepSeek in the label', () => {
+    // The id of the model did not change with the build, the label tells
+    // the reader which build the server serves.
+    const deepseek = MODELS.find((m) => m.id === 'DeepSeek-Flash');
+    expect(deepseek?.label).toContain('DeepSeek V4.1 Flash 1214');
   });
 
   it('keeps the limit of the answer in the catalog', () => {
