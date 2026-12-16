@@ -58,6 +58,14 @@ describe('run_terminal', () => {
     expect(result.content).toContain('git_status');
   });
 
+  it('refuses a push that has its own tool', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'mm-'));
+    const tool = createTerminalTools().find((t) => t.name === 'run_terminal');
+    const result = await tool!.execute({ command: 'git push origin main' }, makeContext(root));
+    expect(result.isError).toBe(true);
+    expect(result.content).toContain('git_push');
+  });
+
   it('names the tool that deletes a tag', async () => {
     const root = await mkdtemp(join(tmpdir(), 'mm-'));
     const tool = createTerminalTools().find((t) => t.name === 'run_terminal');

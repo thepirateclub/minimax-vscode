@@ -60,7 +60,8 @@ const GIT_TOOLS: Record<string, string> = {
   add: 'git_stage',
   commit: 'git_commit',
   checkout: 'git_checkout',
-  switch: 'git_checkout'
+  switch: 'git_checkout',
+  push: 'git_push'
 };
 
 // The worktrees have their own tools, the action of the command tells

@@ -1,6 +1,6 @@
 import { IconGit } from '../../icons';
 import { STRINGS } from '../../strings';
-import { countLines, firstLine, text } from '../toolCardHelpers';
+import { countLines, firstLine, pushTarget, text } from '../toolCardHelpers';
 import type { Describer } from './table';
 
 // The tools of git: the card names the ref, the branch or the folder the
@@ -101,6 +101,13 @@ export const GIT_DESCRIBERS: Record<string, Describer> = {
     return {
       icon: <IconGit />,
       title: STRINGS.toolGitCheckout + ' ' + text(input['ref']),
+      summary: firstLine(content)
+    };
+  },
+  git_push: ({ input, content }) => {
+    return {
+      icon: <IconGit />,
+      title: STRINGS.toolGitPush + ' ' + pushTarget(input),
       summary: firstLine(content)
     };
   },

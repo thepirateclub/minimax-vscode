@@ -5,6 +5,7 @@ import { STRINGS } from '../strings';
 import { Field } from './settings/Field';
 import { LimitsSection } from './settings/LimitsSection';
 import { ModelSection } from './settings/ModelSection';
+import { everyToolSelected, selectAllTools } from './settings/toolSelection';
 
 function toValues(settings: UiSettings): UiSettingsValues {
   return {
@@ -153,6 +154,22 @@ export function SettingsView({
       <section className="settings-section">
         <h3>{STRINGS.autoApprove}</h3>
         <p className="hint">{STRINGS.autoApproveHint}</p>
+        <div className="settings-row">
+          <button
+            className="secondary"
+            onClick={() => patch({ autoApprove: selectAllTools(settings.tools) })}
+            disabled={everyToolSelected(settings.tools, values.autoApprove)}
+          >
+            {STRINGS.selectAll}
+          </button>
+          <button
+            className="secondary"
+            onClick={() => patch({ autoApprove: [] })}
+            disabled={values.autoApprove.length === 0}
+          >
+            {STRINGS.deselectAll}
+          </button>
+        </div>
         {settings.tools.map((tool) => (
           <label key={tool} className="checkbox">
             <input

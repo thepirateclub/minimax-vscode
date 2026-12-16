@@ -50,10 +50,11 @@ describe('system prompt', () => {
   it('lists the git tools for the model', () => {
     const prompt = buildSystemPrompt({
       ...context,
-      tools: ['read_file', 'git_status', 'git_commit']
+      tools: ['read_file', 'git_status', 'git_commit', 'git_push']
     });
     expect(prompt).toContain('git_status');
     expect(prompt).toContain('git_commit');
+    expect(prompt).toContain('git_push');
   });
 
   it('keeps the git commands out of the terminal', () => {

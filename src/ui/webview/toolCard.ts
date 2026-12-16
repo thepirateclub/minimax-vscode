@@ -1,7 +1,7 @@
 import type { ExtToWeb, UiMessage } from '../protocol';
 import { STRINGS } from './strings';
 import { text } from './value';
-import { filePaths } from './components/toolCardHelpers';
+import { filePaths, pushTarget } from './components/toolCardHelpers';
 
 export interface ToolStep {
   // The id of the step, it is the id of the first card of it.
@@ -187,6 +187,9 @@ export function approvalTitle(name: string, input: Record<string, unknown>): str
     if (ref.length > 0) {
       return STRINGS.toolGitCheckout + ' ' + ref + '?';
     }
+  }
+  if (name === 'git_push') {
+    return STRINGS.toolGitPush + ' ' + pushTarget(input) + '?';
   }
   return STRINGS.approveTool + ' ' + name + '?';
 }

@@ -1,6 +1,7 @@
 
 // The helpers of the description of a card of an action.
 import { text } from '../value';
+import { STRINGS } from '../strings';
 
 export { text };
 
@@ -52,4 +53,21 @@ export function readRange(input: Record<string, unknown>): string {
   }
   const last = Math.floor(end);
   return first === last ? String(first) : first + '-' + last;
+}
+
+// The words of a push name what goes to the remote: the branch, the tag, or
+// both. A tag alone goes without a branch, a push without a branch and
+// without a tag sends the current branch.
+export function pushTarget(input: Record<string, unknown>): string {
+  const branch = text(input['branch']).trim();
+  const tag = text(input['tag']).trim();
+  const targets: string[] = [];
+  if (branch.length > 0 || tag.length === 0) {
+    targets.push(branch.length > 0 ? branch : STRINGS.toolGitCurrentBranch);
+  }
+  if (tag.length > 0) {
+    targets.push(tag);
+  }
+  const remote = text(input['remote']).trim();
+  return targets.join(' and ') + ' ' + STRINGS.toolGitTo + ' ' + (remote.length > 0 ? remote : 'origin');
 }

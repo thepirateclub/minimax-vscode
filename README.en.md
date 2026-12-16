@@ -269,6 +269,7 @@ The look is colored, not gray. The headings, the bullets of the lists, the links
 | `search_code` | no | plan, code | searches the text in the index of the project, the modes `auto`, `lexical`, `semantic`, `hybrid`; it also knows how to search like findstr: `patterns`, `ignore_case`, `path` |
 | `git_status`, `git_diff`, `git_log`, `git_show`, `git_branch`, `git_blame` | no | plan, code | read the repository and change nothing in it |
 | `git_stage`, `git_commit`, `git_branch_create`, `git_checkout` | yes | code | write to the index, make a commit, create and switch the branches |
+| `git_push` | yes | code | pushes a branch or a tag to a configured remote, a fast forward only |
 | `git_worktree_list` | no | plan, code | shows the list of the worktrees with the branch and the commit |
 | `git_worktree_add`, `git_worktree_remove` | yes | code | add and remove the worktrees, the path is given relative to the workspace and does not leave its borders |
 | `run_terminal` | yes, always | code | runs a command in the root of the workspace with a timeout and a trimming of the output; the git and worktree commands are forbidden, they have their own tools |

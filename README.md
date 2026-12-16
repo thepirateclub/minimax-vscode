@@ -269,6 +269,7 @@
 | `search_code` | нет | plan, code | ищет текст по индексу проекта, режимы `auto`, `lexical`, `semantic`, `hybrid`; отдельно умеет искать как findstr: `patterns`, `ignore_case`, `path` |
 | `git_status`, `git_diff`, `git_log`, `git_show`, `git_branch`, `git_blame` | нет | plan, code | читают репозиторий и ничего в нём не меняют |
 | `git_stage`, `git_commit`, `git_branch_create`, `git_checkout` | да | code | пишут в индекс, делают коммит, создают и переключают ветки |
+| `git_push` | да | code | отправляет ветку или тег в настроенный remote, только fast-forward |
 | `git_worktree_list` | нет | plan, code | показывает список worktree с веткой и коммитом |
 | `git_worktree_add`, `git_worktree_remove` | да | code | добавляют и убирают worktree, путь задаётся относительно workspace и не выходит за его пределы |
 | `run_terminal` | да, всегда | code | выполняет команду с таймаутом, папка `cwd`, последние строки `tail_lines`, ответ всегда кончается кодом выхода; команды git и worktree запрещены, у них есть свои инструменты |

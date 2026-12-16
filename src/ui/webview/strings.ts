@@ -231,6 +231,8 @@ export const STRINGS = {
   autoApprove: 'Approve without asking',
   autoApproveHint:
     'Tools from this list run without a confirmation dialog. The deletion of the files always asks, no rule of the list covers it.',
+  selectAll: 'Select all',
+  deselectAll: 'Deselect all',
   rules: 'Use project rules',
   rulesHint: 'Reads AGENTS.md, CLAUDE.md and other rule files into the system prompt.',
   webSearch: 'Web search',
@@ -303,6 +305,9 @@ export const STRINGS = {
   toolGitMerge: 'Merge',
   toolGitTag: 'Tag',
   toolGitTagDelete: 'Delete tag',
+  toolGitPush: 'Push',
+  toolGitCurrentBranch: 'the current branch',
+  toolGitTo: 'to',
   approveTool: 'Run',
   today: 'today',
   yesterday: 'yesterday'
